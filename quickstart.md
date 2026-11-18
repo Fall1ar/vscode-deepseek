@@ -36,24 +36,22 @@ bash scripts/or-price.sh
 обнуляет кэш.
 
 **Поэтому фиксируем провайдера через OpenRouter-пресет** (работает в любом
-OpenAI-совместимом клиенте — Cline, Kilo, Codex, Claude Code, Aider):
+OpenAI-совместимом клиенте — Cline, Kilo, Codex, Claude Code, Aider).
 
-1. Создай пресет: **https://openrouter.ai/settings/presets/new**
-   - slug: `deepseek-cheap`
-   - model: `deepseek/deepseek-v4.1-flash-1017`
-   - provider order: `sail-research`
-   - allow_fallbacks: `true`
-2. Везде, где раньше писалось `deepseek/deepseek-v4.1-flash-1017`, пиши
-   **`@preset/deepseek-cheap`**.
+✅ **Пресет `deepseek-cheap` уже создан** — model `deepseek/deepseek-v4.1-flash-1017`,
+провайдер `sail-research`, с фолбэком. Проверь, что он на месте:
 
-Проверить, что пресет на месте:
 ```bash
 bash scripts/or-keys.sh show-preset deepseek-cheap
 ```
 
-> Есть и способ без UI: management-ключом —
-> `bash scripts/or-keys.sh preset deepseek-cheap deepseek/deepseek-v4.1-flash-1017 sail-research`
-> (нужен `OPENROUTER_MANAGEMENT_KEY`, inference-ключ не подходит).
+Везде, где раньше писалось `deepseek/deepseek-v4.1-flash-1017`, пиши
+**`@preset/deepseek-cheap`**.
+
+Если пресета нет (другой аккаунт), создай:
+- в UI: **https://openrouter.ai/settings/presets/new** → slug `deepseek-cheap`,
+  model `deepseek/deepseek-v4.1-flash-1017`, provider order `sail-research`;
+- или management-ключом: `bash scripts/or-keys.sh preset deepseek-cheap deepseek/deepseek-v4.1-flash-1017 sail-research`.
 
 ---
 

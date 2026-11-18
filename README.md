@@ -84,7 +84,14 @@ curl https://openrouter.ai/api/v1/presets/deepseek-cheap/chat/completions \
 
 Или руками: **https://openrouter.ai/settings/presets/new** → slug `deepseek-cheap`,
 model `deepseek/deepseek-v4.1-flash-1017`, provider order `sail-research`.
+
 Проверить: `GET https://openrouter.ai/api/v1/presets/deepseek-cheap` (инference-ключ годится).
+
+> ✅ **Пресет `deepseek-cheap` уже создан** (18.11.2026, версия 1):
+> `model = deepseek/deepseek-v4.1-flash-1017`,
+> `provider = { order: ["sail-research"], allow_fallbacks: true }`.
+> Проверено запросом: отвечает **Sail Research**, $0.0000284 за запрос
+> против $0.0002018 у дефолта — **в 7 раз дешевле**.
 
 ⚠️ **Batch-модели имеют отдельный id** (`model:batch`) и работают асинхронно — для
 интерактивного кодинга они не подходят, и в `:floor` они не попадают.
