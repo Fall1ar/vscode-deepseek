@@ -1,0 +1,21 @@
+{
+  "_comment": [
+    "Настройки MiniMax-расширений VS Code. Файл: <проект>/.vscode/settings.json",
+    "Ключи разные у разных расширений — лишние VS Code просто игнорирует.",
+    "  minimax.apiBaseUrl      — DenizhanDaklr.minimax-vscode",
+    "  minimax.visibleModels   — DenizhanDaklr.minimax-vscode",
+    "  minimax.contextVariants — devparanjay.minimax-provider",
+    "  minimax.promptCaching   — devparanjay.minimax-provider",
+    "  minimax.showThinking    — devparanjay.minimax-provider"
+  ],
+
+  "minimax.apiBaseUrl": "https://api.minimax.io/v1",
+  "minimax.visibleModels": ["MiniMax-M3.1-Flash", "MiniMax-M3"],
+  "minimax.contextVariants": {
+    "MiniMax-M3": { "tokens": 524288 }
+  },
+  "minimax.promptCaching": true,
+  "minimax.showThinking": true,
+
+  "roo-cline.autoImportSettingsPath": "C:/Users/REPLACE_ME/vscode-minimax/configs/kilo-code-settings.json"
+}

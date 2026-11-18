@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "Профиль провайдера для Cline (и как шаблон для импорта в Roo/Kilo).",
+    "Для Cline надёжнее: Cline -> Settings -> API Provider = 'OpenAI Compatible'",
+    "и заполнить поля из этого файла. Или одной командой:",
+    "  cline auth -p openai-compatible -k \"КЛЮЧ\" -m MiniMax-M3.1-Flash -b https://api.minimax.io/v1",
+    "Формат файла тот же, что у Roo Code / Kilo Code (импорт через",
+    "\"roo-cline.autoImportSettingsPath\")."
+  ],
+
+  "providerProfiles": {
+    "currentApiConfigName": "minimax",
+    "apiConfigs": {
+      "minimax": {
+        "apiProvider": "openai",
+        "openAiBaseUrl": "https://api.minimax.io/v1",
+        "openAiApiKey": "ВСТАВЬ_СВОЙ_КЛЮЧ",
+        "openAiModelId": "MiniMax-M3.1-Flash",
+        "openAiCustomModelInfo": {
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "supportsImages": true,
+          "supportsPromptCache": true
+        }
+      }
+    }
+  }
+}

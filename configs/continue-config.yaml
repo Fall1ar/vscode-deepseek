@@ -1,0 +1,49 @@
+# Continue.dev — конфигурация MiniMax
+# Файл: %USERPROFILE%\.continue\config.yaml
+# Ключ НЕ храни в этом файле. Положи его в %USERPROFILE%\.continue\.env:
+#   MINIMAX_API_KEY=твой_м_plan_ключ
+# Continue подставит ${{ secrets.MINIMAX_API_KEY }}.
+
+name: Assistant
+version: 1.0.0
+schema: v1
+
+models:
+  - name: MiniMax M3.1 Flash
+    provider: openai
+    model: MiniMax-M3.1-Flash
+    apiBase: https://api.minimax.io/v1
+    apiKey: ${{ secrets.MINIMAX_API_KEY }}
+    roles:
+      - chat
+      - edit
+      - apply
+      - summarize
+    defaultCompletionOptions:
+      contextLength: 524288
+      maxTokens: 65536
+      temperature: 0.2
+      promptCaching: true
+    capabilities:
+      - tool_use
+      - edit
+
+  - name: MiniMax M3
+    provider: openai
+    model: MiniMax-M3
+    apiBase: https://api.minimax.io/v1
+    apiKey: ${{ secrets.MINIMAX_API_KEY }}
+    roles:
+      - chat
+      - summarize
+    defaultCompletionOptions:
+      contextLength: 524288
+      maxTokens: 65536
+      temperature: 0.2
+      promptCaching: true
+    capabilities:
+      - tool_use
+      - edit
+
+# 512K вместо 1M: качество сопоставимо, оценка расходов ~20% ниже.
+# promptCaching: true — без него длинные сессии стоят в ~10 раз дороже.

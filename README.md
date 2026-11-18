@@ -1,0 +1,213 @@
+# MiniMax в VS Code — рабочий план
+
+Цель: гонять **MiniMax M3.1-Flash** прямо в VS Code и не переплачивать.
+Официального расширения MiniMax для VS Code **нет** — есть community-расширения
+для Copilot Chat и официальные open-source-агенты, которые работают в терминале.
+
+Все пути используют **один и тот же ключ** и **одну и ту же квоту** —
+доплачивать за каждый инструмент не нужно.
+
+---
+
+## Сначала: какой ключ у тебя есть
+
+Это важнее всей настройки. Есть **два разных** ключа, и путаница между ними —
+причина половины проблем.
+
+| Ключ | Где взять | Что списывает | Что даёт |
+|---|---|---|---|
+| **M Plan Subscription Key** | platform.minimax.io/console/plan → Plan Details | сначала включённую квоту M Plan, потом пакеты кредитов | M3.1-Flash, M3, квота 5-час + неделя, OAuth-фичи |
+| **Pay-as-you-go API key** | platform.minimax.io → API-ключи Open Platform | баланс аккаунта по факту | те же модели, но каждая операция — деньги |
+
+**Подписка для получения API-ключа НЕ нужна.** Регистрация + «Create new secret key»
+дают рабочий PAYG-ключ бесплатно; деньги нужны только на пополнение баланса
+(`Billing → Balance`). Официальная документация прямо пишет: *«Pay-as-you-go
+supports all modality models, including language, Video, Image, and Speech»*,
+а прайс-лист PAYG содержит `MiniMax-M3.1-Flash` — `$0.15 / $0.60 / $0.015`
+за M токенов (input / output / чтение из кэша).
+
+> 📌 Subscription Key можно создать заранее, до оплаты: *«It can exist before paid
+> resources are available, and becomes usable when you have an M Plan seat or
+> Credits access»*. То есть создание ключа — бесплатно в обоих случаях.
+
+**Ключи не взаимозаменяемы.** Subscription Key тратит квоту M Plan, стандартный
+API Key — баланс. В расширениях Subscription Key называется «Token Plan API key».
+
+| Что выбрать | Когда |
+|---|---|
+| **PAYG-ключ** | хочешь без подписки; трафик предсказуем и небольшой; нужен доступ из Codex/Cursor/сторонних сервисов |
+| **Subscription Key** | нужна квота 5 ч + неделя и OAuth (OpenClaw, Hermes); перерасход идёт в кредиты, а не в минус-баланс |
+| **Subscription Key + пакет кредитов** | база: сначала квота, потом кредиты — **тем же ключом**, без второго баланса |
+
+> ⚠️ **M2.5 и M2.7 выведены из эксплуатации 18.11.2026.** В конфигах ниже указаны
+> `MiniMax-M3.1-Flash` и `MiniMax-M3` — они актуальны. У M Plan/Token Plan запросы к
+> M2.5/M2.7 с 19.10.2026 автоматически перемаршрутизированы на M3.1-Flash.
+
+---
+
+## Маршрут 1 — агент прямо в редакторе (основной)
+
+**Cline** (или **Kilo Code**, если хочешь более свежий форк).
+
+> ⚠️ **Roo Code архивирован в мае 2026** (последний релиз 3.54.0) — расширение
+> работает, но багов в провайдерах не будет чинить никто. Cline жив, Kilo Code —
+> его активный форк. Ставь Cline или Kilo.
+
+**Настройки (Cline / Kilo Code, в UI расширения):**
+
+| Поле | Значение |
+|---|---|
+| API Provider | `OpenAI Compatible` |
+| Base URL | `https://api.minimax.io/v1` |
+| API Key | Subscription Key (квота M Plan) **или** PAYG-ключ (баланс) — оба работают |
+| Model ID | `MiniMax-M3.1-Flash` |
+| Context Window Size | `524288` (512K — рекомендация MiniMax для повседневного кода) |
+| Max Output Tokens | `65536` (подставь актуальное из документации модели) |
+| Supports Images | `true` |
+| Supports Prompt Cache | `true` ← **важно**, это экономит до 10× на длинных сессиях |
+
+**Тот же провайдер одной командой (CLI Cline):**
+```powershell
+cline auth -p openai-compatible -k "ТВОЙ_КЛЮЧ" -m MiniMax-M3.1-Flash -b https://api.minimax.io/v1
+```
+
+**Готовые файлы:** `configs/cline-provider.json`, `configs/kilo-code-settings.json`
+(формат импорта в Roo/Kilo — `"roo-cline.autoImportSettingsPath"` в `settings.json`).
+
+**Почему 512K, а не 1M:** модель поддерживает 1M, но в доков MiniMax для Codex
+прямо сказано — при 512K качество сопоставимо, а оценка расходов **~20% ниже**.
+Платишь ты по окну, а не по факту.
+
+---
+
+## Маршрут 2 — чат в VS Code (Copilot Chat)
+
+Три community-расширения, все с 1–3к установок, все живые (проверил сегодня):
+
+| Расширение | Установок | Что умеет | Ссылка |
+|---|---|---|---|
+| **MiniMax (coding)** | 20 824 | самый популярный: MiniMax-модели в пикере Copilot Chat, живой каталог моделей, переключение региона | `ext install DenizhanDaklr.minimax-vscode` |
+| **Minimax VScode Copilot** | 3 952 | самый богатый: utility-модели для Copilot (заголовки коммитов, суммаризации, кнопка ✨ в Source Control), **MiniMax Web Search MCP** в Agent Mode, роутинг Claude Code на MiniMax через локальный прокси, дашборд расхода с **cache-hit stats** | `ext install klarkxy.minimax-vscode-copilot` |
+| **MiniMax Provider** | 225 | работает и с обычным **VS Code Chat** (не только Copilot), Anthropic- и OpenAI-совместимые API, per-region ключи, **prompt caching**, видимое мышление | `ext install devparanjay.minimax-provider` |
+| **MiniMax Usage** | 113 | квота M Plan (5-часовая и недельная) прямо в статус-баре + график истории | `ext install Hukilow.minimax-usage` |
+
+**Рекомендация:** `DenizhanDaklr.minimax-vscode` как основной (просто и надёжно) +
+`Hukilow.minimax-usage` рядом (видишь квоту, не считаешь в уме) +
+`klarkxy.minimax-vscode-copilot`, если захочешь MiniMax в utility-задачах Copilot.
+
+**Настройки расширения** (`.vscode/settings.json`, ключи разные у разных расширений —
+лишние VS Code просто игнорирует):
+```json
+{
+  "minimax.apiBaseUrl": "https://api.minimax.io/v1",
+  "minimax.visibleModels": ["MiniMax-M3.1-Flash", "MiniMax-M3"],
+  "minimax.contextVariants": { "MiniMax-M3": { "tokens": 524288 } },
+  "minimax.promptCaching": true,
+  "minimax.showThinking": true
+}
+```
+
+**Требования `klarkxy.minimax-vscode-copilot`:** VS Code **1.111.0+**, установленный
+и залогиненный **GitHub Copilot Chat**, активная M Plan-подписка. На VS Code 1.128+
+перед Agent Mode выполни команду `MiniMax: Set Copilot's Utility Models`.
+
+---
+
+## Маршрут 3 — терминал VS Code (главная рабочая лошадка)
+
+Всё вышеперечисленное — обёртка над моделями. Настоящий агентный цикл
+(1M контекста, MCP, хуки, фоновые задачи) живёт в CLI. Открывай
+**интегрированный терминал VS Code** и работай там.
+
+### 3a. MiniMax Code CLI — официальный, открытый (MIT)
+[github.com/minimax-ai/minimax-code](https://github.com/minimax-ai/minimax-code) — TypeScript, MIT.
+Плюс официальный ACP-интеграционный слой: CLI подключается к редакторам,
+поддерживающим Agent Client Protocol (Zed и другие ACP-клиенты).
+
+### 3b. Codex CLI — если привык к нему
+```powershell
+npx -y mmx-cli@latest agent setup     # выбрать Codex → сам пишет config.toml
+```
+Готовый конфиг: `configs/codex-config.toml`.
+
+### 3c. Локальные модели через официальный OpenAI Agents API
+[github.com/minimax-ai/cli](https://github.com/minimax-ai/cli) — Go, MIT:
+*«The OpenAI Agents API, open source and self-hosted. Run Codex, Claude Code or
+MiniMax Code on your own machines with your own models.»*
+То есть агентный слой MiniMax можно запустить **на своей машине с локальным Qwen** —
+это и есть тот «дешёвый слой» из нашей стратегии.
+
+### 3d. Workflows и скиллы команды MiniMax
+[github.com/minimax-ai/mcode-stack](https://github.com/minimax-ai/mcode-stack) — Python:
+*«The workflows and skills the MiniMax Code team uses to build MiniMax Code.»*
+Готовые пайплайны, которые можно тащить к себе.
+Реестр плагинов: [minimax-ai/MiniMax-Code-Plugins](https://github.com/minimax-ai/MiniMax-Code-Plugins).
+
+---
+
+## Маршрут 4 — граф знаний по коду (Graphify)
+
+Чтобы агент **не перечитывал файлы**, а спрашивал граф — это прямая экономия
+токенов. Конфиг MCP: `configs/vscode-mcp.json` → `.vscode/mcp.json`.
+
+```bash
+uv tool install graphifyy
+graphify install --platform codex
+graphify .                                  # построить граф
+graphify query "что связывает auth с базой?"
+```
+
+Graphify отдаёт агенту **путь из нескольких узлов с `file:line`** вместо
+сотен килобайт исходников. Для программиста это самый дешёвый способ
+поднять качество ответов по большому репозиторию.
+
+---
+
+## Что ещё можно подключить тем же ключом
+
+| Инструмент | Как | Нюанс |
+|---|---|---|
+| **Continue** | `configs/continue-config.yaml` | OpenAI-модель с `apiBase`; ключ в `~/.continue/.env` |
+| **Aider** | `configs/aider.conf.yml` | минималистичный, git-aware; отличные правки по diff |
+| **OpenCode** | [anomalyco/opencode](https://github.com/anomalyco/opencode) | MCP, умеет локальные модели |
+| **Goose** | [aaif-goose/goose](https://github.com/aaif-goose/goose) | локальный агент, MCP-first |
+| **Qwen Code** | [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code) | если хочешь локальный Qwen в терминале |
+| **Claude Code** | официальный OAuth MiniMax | тот же ключ, та же квота |
+
+---
+
+## Порядок действий
+
+```powershell
+# 1. проверить, что есть в системе и живой ли ключ
+powershell -ExecutionPolicy Bypass -File scripts/check-env.ps1
+
+# 2. поставить расширения (Cline + MiniMax для Copilot + счётчик квоты)
+code --install-extension saoudrizwan.claude-dev
+code --install-extension DenizhanDaklr.minimax-vscode
+code --install-extension Hukilow.minimax-usage
+
+# 3. залить конфиги
+copy configs\codex-config.toml $env:USERPROFILE\.codex\config.toml
+copy configs\vscode-mcp.json .vscode\mcp.json
+
+# 4. проверить, что модель отвечает
+powershell -ExecutionPolicy Bypass -File scripts/verify-model.ps1
+```
+
+Полный разбор с картинками и разбором ошибок — в [quickstart.md](quickstart.md).
+
+---
+
+## Грабли, на которые уже наступили
+
+| Симптом | Причина | Что делать |
+|---|---|---|
+| `401` | ключ от другого региона (`minimaxi.com` вместо `api.minimax.io`) или ключ не тот | base URL = `https://api.minimax.io/v1`; PAYG-ключ тоже валиден — проверь, что баланс не пуст |
+| Модели нет в списке | расширение фильтрует по каталогу | `minimax.visibleModels: []` — показать все живые модели |
+| `400` на запрос | `reasoning.effort = "none"` — модель всегда размышляет | уровни: low / medium / high / xhigh / max |
+| Модель отвечает, но чат молчит | в Cline/Roo не выставлен Context Window Size и Prompt Cache | выставь 524288 и `supportsPromptCache: true` |
+| Счёт в 10× выше ожидаемого | кэш промпта не работает | `supportsPromptCache: true` в Model Configuration; в Codex — `supports_reasoning_summaries = true` |
+| Расход выше, чем в дашборде | считаются обе квоты — 5-часовая и недельная | в MiniMax Usage видно обе; они сбрасываются независимо |
+| Roo Code не обновляется | репозиторий архивирован в мае 2026 | переходи на Cline или Kilo Code |
+| Модель в списке, но API её не отдаёт | устаревшая модель (M2.5/M2.7 выведены из эксплуатации 18.11.2026) | бери `MiniMax-M3.1-Flash` или `MiniMax-M3`, проверь `scripts/verify-model.ps1` |

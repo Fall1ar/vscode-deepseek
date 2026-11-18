@@ -1,0 +1,20 @@
+# Aider + MiniMax M3.1-Flash
+# Файл: %USERPROFILE%\.aider.conf.yml
+# Ключ лучше задать переменной окружения, а не писать сюда:
+#   setx OPENAI_API_KEY "твой_м_plan_ключ"   (в cmd)
+#   $env:OPENAI_API_KEY="..."               (в Git Bash / PowerShell)
+
+model: openai/MiniMax-M3.1-Flash
+openai-api-base: https://api.minimax.io/v1
+
+# 512K — рекомендация MiniMax: качество то же, расходы ~20% ниже 1M.
+model-context-length: 524288
+
+# Aider показывает стоимость по ценам из своего каталога; если модера там нет —
+# выставь цену вручную, иначе счёт будет в нулях.
+model-output-token-cost: 0.0000006
+
+# Aider сам пишет в файлы и показывает diff в редакторе — для VS Code это удобнее
+# всего, что есть на рынке именно для «точечных правок».
+auto-commits: false
+dirty-commits: false

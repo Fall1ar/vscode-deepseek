@@ -1,0 +1,23 @@
+# Codex CLI + MiniMax M3.1-Flash
+# Файл: %USERPROFILE%\.codex\config.toml
+# Или автоматически: npx -y mmx-cli@latest agent setup  -> выбрать Codex
+#
+# ВАЖНО: context window = 524288 (512K), а не 1M.
+# По документации MiniMax качество сопоставимо, а оценка расходов ~20% ниже —
+# платишь ты по окну, а не по факту.
+
+model = "MiniMax-M3.1-Flash"
+model_provider = "minimax"
+model_context_window = 524288
+preferred_auth_method = "apikey"
+forced_login_method = "api"
+
+[model_providers.minimax]
+name = "MiniMax"
+base_url = "https://api.minimax.io/v1"
+experimental_bearer_token = "ВСТАВЬ_M_PLAN_КЛЮЧ"
+wire_api = "responses"
+
+# --- Не меняй reasoning.effort на "none" -----------------------------------
+# MiniMax-M3.1-Flash всегда размышляет; запрос с effort="none" вернёт HTTP 400.
+# Допустимые уровни: low | medium | high | xhigh | max (по умолчанию max).

@@ -1,0 +1,24 @@
+{
+  "_comment": [
+    "MCP-серверы для VS Code. Файл: <проект>/.vscode/mcp.json",
+    "Требует VS Code 1.102+.",
+    "Graphify: агент спрашивает граф знаний вместо перечитывания файлов —",
+    "прямая экономия токенов на больших репозиториях.",
+    "Установка: uv tool install graphifyy   (https://github.com/Graphify-Labs/graphify)"
+  ],
+
+  "servers": {
+    "graphify": {
+      "command": "uv",
+      "args": [
+        "tool",
+        "run",
+        "--from",
+        "graphifyy",
+        "graphify",
+        "${workspaceFolder}",
+        "--mcp"
+      ]
+    }
+  }
+}
