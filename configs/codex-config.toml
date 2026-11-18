@@ -1,13 +1,19 @@
-# Codex CLI на DeepSeek через OpenRouter.
+# Codex CLI на DeepSeek через OpenRouter (пресет с зафиксированным провайдером).
 # Файл: %USERPROFILE%\.codex\config.toml
 #
 #   setx OPENROUTER_API_KEY "sk-or-v1-..."
 #
-# Ключа в файле нет — он читается из переменной окружения.
-# wire_api = "chat": DeepSeek отдаёт Chat Completions, а у Codex с Responses API
-# бывают расхождения полей — chat надёжнее.
+# Модель = @preset/deepseek-cheap — OpenRouter-пресет:
+#   model    = deepseek/deepseek-v4.1-flash-1017
+#   provider = { "order": ["sail-research"], "allow_fallbacks": true }
+# Создать пресет: openrouter.ai/settings/presets/new (или management-ключом через
+# POST https://openrouter.ai/api/v1/presets/deepseek-cheap/chat/completions).
+#
+# Пресет, а не обычный model id, потому что дефолтная маршрутизация OpenRouter
+# сортирует провайдеров по цене ВВОДА и для этой модели выбирает Wafer
+# (ввод $0.036/M, вывод $0.50/M) — на реальном запросе это в 7 раз дороже.
 
-model = "deepseek/deepseek-v4.1-flash-1017"
+model = "@preset/deepseek-cheap"
 model_provider = "openrouter"
 model_context_window = 524288
 preferred_auth_method = "apikey"
@@ -19,10 +25,10 @@ base_url = "https://openrouter.ai/api/v1"
 env_key = "OPENROUTER_API_KEY"
 wire_api = "chat"
 
-# Вариант «строго самый дешёвый» — замени model на:
-#   model = "deepseek/deepseek-v4.1-flash-1017:floor"
+# Без пресета (маршрутизация дефолтная, провайдер может быть дорогим):
+#   model = "deepseek/deepseek-v4.1-flash-1017"
 #
-# Вариант «официальный API DeepSeek напрямую» — замени блок выше на:
+# Официальный API DeepSeek напрямую:
 #   model = "deepseek-flash"
 #   model_provider = "deepseek"
 #   [model_providers.deepseek]

@@ -85,14 +85,32 @@ cmd_delete() {
   echo "Ключ ${hash} удалён безвозвратно."
 }
 
+cmd_preset() {
+  slug="${1:-deepseek-cheap}"
+  model="${2:-deepseek/deepseek-v4.1-flash-1017}"
+  provider="${3:-sail-research}"
+  auth -X POST "${API}/presets/${slug}/chat/completions" \
+    -d "{\"model\":\"${model}\",\"provider\":{\"order\":[\"${provider}\"],\"allow_fallbacks\":true}}" >/dev/null
+  echo "Пресет ${slug}: модель ${model}, провайдер ${provider} (с фолбэком)"
+  echo "Использовать: model = \"@preset/${slug}\""
+}
+
+cmd_preset_show() {
+  slug="${1:-deepseek-cheap}"
+  auth "${API}/presets/${slug}" | head -c 600
+  echo
+}
+
 case "${1:-}" in
   list)    shift; cmd_list "$@" ;;
   create)  shift; cmd_create "$@" ;;
   disable) shift; cmd_disable "$@" ;;
   enable)  shift; cmd_enable "$@" ;;
   delete)  shift; cmd_delete "$@" ;;
+  preset)  shift; cmd_preset "$@" ;;
+  show-preset) shift; cmd_preset_show "$@" ;;
   *)
-    echo "Использование: $0 {list|create <name> [limit] [daily|weekly|monthly|none]|enable <hash>|disable <hash>|delete <hash>}" >&2
+    echo "Использование: $0 {list|create <name> [limit] [daily|weekly|monthly|none]|enable <hash>|disable <hash>|delete <hash>|preset [slug] [model] [provider]|show-preset [slug]}" >&2
     exit 2
     ;;
 esac

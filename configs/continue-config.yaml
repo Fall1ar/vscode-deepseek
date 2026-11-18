@@ -3,11 +3,15 @@ version: 1.0.0
 schema: v1
 
 # Ключ OpenRouter: %USERPROFILE%\.continue\.env  ->  OPENROUTER_API_KEY=sk-or-v1-...
+#
+# Модель = @preset/deepseek-cheap — пресет с зафиксированным провайдером
+# sail-research. Пресет создаётся на openrouter.ai/settings/presets/new
+# (или management-ключом: POST /api/v1/presets/deepseek-cheap/chat/completions).
 
 models:
   - name: DeepSeek V4.1 Flash
     provider: openrouter
-    model: deepseek/deepseek-v4.1-flash-1017
+    model: "@preset/deepseek-cheap"
     apiBase: https://openrouter.ai/api/v1
     apiKey: ${{ secrets.OPENROUTER_API_KEY }}
     defaultCompletionOptions:
@@ -21,10 +25,10 @@ models:
       - name: summarize
       - name: autocomplete
 
-  # Строго самый дешёвый провайдер (суффикс :floor)
-  # - name: DeepSeek V4.1 Flash (floor)
+  # Без пресета (маршрутизация дефолтная — провайдер выбирается по цене ввода):
+  # - name: DeepSeek V4.1 Flash (без пресета)
   #   provider: openrouter
-  #   model: deepseek/deepseek-v4.1-flash-1017:floor
+  #   model: deepseek/deepseek-v4.1-flash-1017
   #   apiBase: https://openrouter.ai/api/v1
   #   apiKey: ${{ secrets.OPENROUTER_API_KEY }}
   #   defaultCompletionOptions:

@@ -3,9 +3,11 @@
 #
 #   setx OPENROUTER_API_KEY "sk-or-v1-..."
 #
-# Aider/litellm сам подхватывает OPENROUTER_API_KEY для провайдера openrouter.
+# Пресет @preset/deepseek-cheap держит провайдера sail-research и модель
+# deepseek/deepseek-v4.1-flash-1017.
+# Создать: openrouter.ai/settings/presets/new (или management-ключом).
 
-model: openrouter/deepseek/deepseek-v4.1-flash-1017
+model: openrouter/@preset/deepseek-cheap
 model-context-length: 524288
 model-max-tokens: 65536
 api-base: https://openrouter.ai/api/v1
@@ -13,5 +15,8 @@ api-base: https://openrouter.ai/api/v1
 # Ограничение числа диффов в ответе — чтобы не выпадать из контекста:
 diff-max-tokens: 8192
 
-# Строго самый дешёвый вариант:
-#   model: openrouter/deepseek/deepseek-v4.1-flash-1017:floor
+# Если litellm не переваривает "@preset/..." (бывает: префикс openrouter/ + @),
+# замени model на:
+#   model: openrouter/deepseek/deepseek-v4.1-flash-1017
+# Тогда провайдера выберет дефолтная маршрутизация OpenRouter — для этой модели
+# она берёт Wafer (ввод $0.036/M дёшев, но вывод $0.50/M — дороже примерно в 7 раз).

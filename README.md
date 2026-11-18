@@ -39,14 +39,52 @@
 Кроссовер Sail Research и DeepInfra — примерно **6M вывода в месяц**: меньше —
 дешевле DeepInfra, больше — дешевле Sail Research.
 
+### ⚠️ Проверено на живых запросах: дефолт — НЕ самый дешёвый
+
+Замеры сделаны твоим же ключом (18.11.2026), один и тот же запрос, 400 output-токенов:
+
+| Режим | Кто ответил | Стоимость запроса |
+|---|---|---|
+| дефолт OpenRouter | Wafer | $0.0002018 |
+| `:floor` | Wafer | $0.0002018 |
+| `provider.sort = "price"` | Wafer | $0.0002018 |
+| **пин `sail-research`** | Sail Research | **$0.0000284** — **в 7 раз дешевле** |
+
+Причина: OpenRouter сортирует провайдеров **по цене ввода**, а в агентном коде
+стоимость упирается в **вывод** (reasoning-токены). У Wafer ввод дешёвый
+($0.036/M), но вывод $0.50/M против $0.07/M у Sail Research.
+
+Вторая причина, ещё хуже: **кэш локален для провайдера**. Если провайдер меняется
+между запросами, кэш промахивается и весь ввод оплачивается по полной цене.
+В Cline это зафиксировано как баг (cline#10596: «inflates costs by 5–10x»).
+
+> Значит: `:floor` — не «самый дешёвый», а «самый дешёвый по цене ввода».
+> Для агентного кодинга это ловушка.
+
 ### Как зафиксировать самого дешёвого
 
-| Способ | Что писать | Когда |
+| Способ | Что писать | Комментарий |
 |---|---|---|
-| **Дефолт OpenRouter** | `model = deepseek/deepseek-v4.1-flash-1017` | Маршрутизация сама берёт самый дешёвый надёжный (цена взвешена обратно квадратом), с авто-фолбэком. **Рекомендую как основной** |
-| **`:floor`** | `model = deepseek/deepseek-v4.1-flash-1017:floor` | Строго сортировка по цене + допускаются flex-эндпоинты. Минус: flex может быть медленнее |
-| **Жёсткий пин** | `provider = { "order": ["sail-research"], "allow_fallbacks": false }` | Гарантированно один провайдер, без фолбэка |
+| **Пресет OpenRouter** | `model = "@preset/deepseek-cheap"` | **Универсально**: работает в Cline, Kilo, Codex, Claude Code, Aider — там, где клиент не умеет передавать `provider`. Создаётся один раз |
 | **Мягкий пин** | `provider = { "order": ["sail-research"], "allow_fallbacks": true }` | Сначала Sail Research, при отказе — любой другой |
+| **Жёсткий пин** | `provider = { "order": ["sail-research"], "allow_fallbacks": false }` | Гарантированно один провайдер, без фолбэка |
+| ~~Дефолт / `:floor`~~ | ~~`model = deepseek/deepseek-v4.1-flash-1017`~~ | **Не использовать** — уводит на Wafer |
+
+**Создание пресета** (нужен management-ключ, inference-ключ не подойдёт):
+
+```bash
+curl https://openrouter.ai/api/v1/presets/deepseek-cheap/chat/completions \
+  -H "Authorization: Bearer $OPENROUTER_MANAGEMENT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "provider": {"order": ["sail-research"], "allow_fallbacks": true}
+  }'
+```
+
+Или руками: **https://openrouter.ai/settings/presets/new** → slug `deepseek-cheap`,
+model `deepseek/deepseek-v4.1-flash-1017`, provider order `sail-research`.
+Проверить: `GET https://openrouter.ai/api/v1/presets/deepseek-cheap` (инference-ключ годится).
 
 ⚠️ **Batch-модели имеют отдельный id** (`model:batch`) и работают асинхронно — для
 интерактивного кодинга они не подходят, и в `:floor` они не попадают.
@@ -65,6 +103,11 @@
 ```cmd
 setx OPENROUTER_API_KEY "sk-or-v1-..."
 ```
+
+⚠️ **Баланс аккаунта должен быть > 0.** Минимум пополнения — **$5 за транзакцию**
+(ToS OpenRouter), плюс 5.5% комиссии за оплату картой. При нулевом балансе
+запросы начинают отклоняться с `402`, и даже бесплатные модели перестают работать.
+Автопополнение (Auto Recharge) включается в разделе Credits.
 
 Запасной путь — прямой API DeepSeek (**platform.deepseek.com/api_keys**):
 ```cmd

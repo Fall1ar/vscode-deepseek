@@ -28,9 +28,32 @@ bash scripts/or-price.sh
 Скрипт покажет всех провайдеров модели, их цены и итог за месяц по твоему профилю,
 плюс готовую строку для фиксации. Ключ не нужен — данные публичные.
 
-Дефолтная маршрутизация OpenRouter и так берёт самый дешёвый надёжный провайдер.
-Если хочешь гарантированно конкретного — см. README, раздел «Как зафиксировать
-самого дешёвого».
+⚠️ **Важно, проверено на живых запросах:** дефолтная маршрутизация OpenRouter и
+суффикс `:floor` сортируют провайдеров **по цене ввода**, а не по итоговой
+стоимости. Для agentic-кодинга вывод (reasoning-токены) стоит дороже ввода,
+поэтому дефолт уводит на провайдера Wafer — **в 7 раз дороже** на реальном
+запросе. Плюс кэш локален для провайдера: смена провайдера между запросами
+обнуляет кэш.
+
+**Поэтому фиксируем провайдера через OpenRouter-пресет** (работает в любом
+OpenAI-совместимом клиенте — Cline, Kilo, Codex, Claude Code, Aider):
+
+1. Создай пресет: **https://openrouter.ai/settings/presets/new**
+   - slug: `deepseek-cheap`
+   - model: `deepseek/deepseek-v4.1-flash-1017`
+   - provider order: `sail-research`
+   - allow_fallbacks: `true`
+2. Везде, где раньше писалось `deepseek/deepseek-v4.1-flash-1017`, пиши
+   **`@preset/deepseek-cheap`**.
+
+Проверить, что пресет на месте:
+```bash
+bash scripts/or-keys.sh show-preset deepseek-cheap
+```
+
+> Есть и способ без UI: management-ключом —
+> `bash scripts/or-keys.sh preset deepseek-cheap deepseek/deepseek-v4.1-flash-1017 sail-research`
+> (нужен `OPENROUTER_MANAGEMENT_KEY`, inference-ключ не подходит).
 
 ---
 
@@ -57,11 +80,11 @@ code --install-extension saoudrizwan.claude-dev
 ```cmd
 setx ANTHROPIC_BASE_URL "https://openrouter.ai/api"
 setx ANTHROPIC_AUTH_TOKEN "sk-or-v1-твой-ключ"
-setx ANTHROPIC_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx ANTHROPIC_DEFAULT_OPUS_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx ANTHROPIC_DEFAULT_SONNET_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx ANTHROPIC_DEFAULT_HAIKU_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx CLAUDE_CODE_SUBAGENT_MODEL "deepseek/deepseek-v4.1-flash-1017"
+setx ANTHROPIC_MODEL "@preset/deepseek-cheap"
+setx ANTHROPIC_DEFAULT_OPUS_MODEL "@preset/deepseek-cheap"
+setx ANTHROPIC_DEFAULT_SONNET_MODEL "@preset/deepseek-cheap"
+setx ANTHROPIC_DEFAULT_HAIKU_MODEL "@preset/deepseek-cheap"
+setx CLAUDE_CODE_SUBAGENT_MODEL "@preset/deepseek-cheap"
 setx CLAUDE_CODE_EFFORT_LEVEL "max"
 setx CLAUDE_CODE_AUTO_COMPACT_WINDOW "786432"
 ```
@@ -88,7 +111,7 @@ powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1
 | API Provider | `OpenAI Compatible` |
 | Base URL | `https://openrouter.ai/api/v1` |
 | API Key | твой OpenRouter-ключ |
-| Model ID | `deepseek/deepseek-v4.1-flash-1017` |
+| Model ID | `@preset/deepseek-cheap` |
 | Context Window Size | `524288` |
 | Max Output Tokens | `65536` |
 | Supports Images | `true` |

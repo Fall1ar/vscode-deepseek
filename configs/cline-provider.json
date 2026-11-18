@@ -2,28 +2,31 @@
   "_comment": [
     "Профили провайдера для Cline / Kilo Code / Roo Code.",
     "",
-    "Основной — OpenRouter: у DeepSeek V4.1 Flash 51 провайдер с разбросом цен в 7 раз,",
-    "маршрутизация по умолчанию сама берёт самый дешёвый надёжный (цена взвешена обратно",
-    "квадратом цены, с авто-фолбэком). Ключ OpenRouter: https://openrouter.ai/keys",
+    "ОСНОВНОЙ — deepseek-preset: model = @preset/deepseek-cheap.",
+    "Это OpenRouter-пресет, который держит провайдера sail-research и модель",
+    "deepseek/deepseek-v4.1-flash-1017. Создаётся один раз на openrouter.ai/settings/presets",
+    "или management-ключом: POST /api/v1/presets/deepseek-cheap/chat/completions.",
     "",
-    "Профили:",
-    "  deepseek-openrouter       — базовый, дефолтная маршрутизация (цена x скорость)",
-    "  deepseek-openrouter-floor — суффикс :floor, строго самый дешёвый (admits flex-тарифы)",
-    "  deepseek-direct           — прямой официальный API DeepSeek (без посредников)",
+    "ПОЧЕМУ НЕ дефолт и НЕ :floor — проверено на живых запросах 18.11.2026:",
+    "  дефолт и :floor сортируют провайдеров ПО ЦЕНЕ ВВОДА и выбирают Wafer",
+    "  (ввод $0.036/M, но вывод $0.50/M). На реальном запросе с 400 output-токенов",
+    "  Wafer стоит $0.0002018, Sail Research — $0.0000284. Разница в 7 раз.",
+    "  Плюс кэш локален для провайдера: если провайдер меняется между запросами,",
+    "  кэш промахивается и весь ввод оплачивается по полной цене.",
     "",
-    "Зафиксировать конкретного провайдера (если Cline/Kilo умеют передавать provider):",
-    "  provider = { \"order\": [\"sail-research\"], \"allow_fallbacks\": true }",
-    "Актуальный список самых дешёвых — scripts/or-price.sh (ключ не нужен)."
+    "Запасные профили:",
+    "  deepseek-openrouter — обычный model id без пресета (маршрутизация дефолтная)",
+    "  deepseek-direct     — официальный API DeepSeek напрямую (api.deepseek.com/v1)"
   ],
 
   "providerProfiles": {
-    "currentApiConfigName": "deepseek-openrouter",
+    "currentApiConfigName": "deepseek-preset",
     "apiConfigs": {
-      "deepseek-openrouter": {
+      "deepseek-preset": {
         "apiProvider": "openai",
         "openAiBaseUrl": "https://openrouter.ai/api/v1",
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
-        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
+        "openAiModelId": "@preset/deepseek-cheap",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,
@@ -32,11 +35,11 @@
         }
       },
 
-      "deepseek-openrouter-floor": {
+      "deepseek-openrouter": {
         "apiProvider": "openai",
         "openAiBaseUrl": "https://openrouter.ai/api/v1",
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
-        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017:floor",
+        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,

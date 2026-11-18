@@ -65,6 +65,13 @@ if ($key) {
         Fail ("Каталог не открылся: " + $_.Exception.Message)
     }
     Ok "Актуальный самый дешёвый провайдер: scripts/or-price.sh (ключ не нужен)"
+    try {
+        $pre = Invoke-RestMethod -Uri 'https://openrouter.ai/api/v1/presets/deepseek-cheap' -Headers $headers -TimeoutSec 20
+        Ok ("Пресет deepseek-cheap найден: " + ($pre.config.model) + " | provider " + ($pre.config.provider | ConvertTo-Json -Compress))
+    } catch {
+        Warn "Пресет deepseek-cheap НЕ создан — без него провайдера не зафиксировать."
+        Warn "Создай: openrouter.ai/settings/presets/new (нужен management-ключ)"
+    }
 } else {
     Warn "Пропускаем проверку API: нет ключа"
 }
