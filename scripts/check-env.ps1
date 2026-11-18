@@ -36,15 +36,21 @@ foreach ($tool in @(@{ c = 'claude'; n = 'Claude Code' }, @{ c = 'codex'; n = 'C
 }
 
 # --- 3. Ключ ----------------------------------------------------------------
-Section "3. Ключ DeepSeek"
-$key = $env:DEEPSEEK_API_KEY
-if (-not $key) { $key = $env:ANTHROPIC_AUTH_TOKEN }
-if (-not $key) {
-    Warn "DEEPSEEK_API_KEY не задан"
-    Warn "Получи ключ: https://platform.deepseek.com/api_keys, потом setx DEEPSEEK_API_KEY \"...\""
+Section "3. Ключ"
+$key = $env:OPENROUTER_API_KEY
+if ($key) {
+    $masked = $key.Substring(0, [Math]::Min(10, $key.Length)) + '...' + $key.Substring([Math]::Max(0, $key.Length - 4))
+    Ok ("OpenRouter: " + $masked)
 } else {
-    $masked = $key.Substring(0, [Math]::Min(6, $key.Length)) + '...' + $key.Substring([Math]::Max(0, $key.Length - 4))
-    Ok ("Ключ найден: " + $masked)
+    Warn "OPENROUTER_API_KEY не задан"
+    Warn "Создай ключ: https://openrouter.ai/keys (поставь лимит, например 10 USD в месяц)"
+}
+$dkey = $env:DEEPSEEK_API_KEY
+if ($dkey) {
+    $masked = $dkey.Substring(0, [Math]::Min(6, $dkey.Length)) + '...' + $dkey.Substring([Math]::Max(0, $dkey.Length - 4))
+    Ok ("DeepSeek (запасной путь): " + $masked)
+} else {
+    Warn "DEEPSEEK_API_KEY не задан (нужен только если пойдёшь напрямую, минуя OpenRouter)"
 }
 
 # --- 4. API -----------------------------------------------------------------
@@ -52,25 +58,15 @@ Section "4. Модели и цена"
 if ($key) {
     $headers = @{ Authorization = "Bearer $key" }
     try {
-        $m = Invoke-RestMethod -Uri 'https://api.deepseek.com/v1/models' -Headers $headers -TimeoutSec 25
-        $ids = @($m.data | ForEach-Object { $_.id })
-        Ok ("Модели: " + ($ids -join ', '))
+        $m = Invoke-RestMethod -Uri 'https://openrouter.ai/api/v1/models' -Headers $headers -TimeoutSec 25
+        $ids = @($m.data | ForEach-Object { $_.id } | Where-Object { $_ -like 'deepseek/*' })
+        Ok ("DeepSeek-модели в каталоге: " + (($ids | Select-Object -First 8) -join ', '))
     } catch {
-        Fail ("Каталог моделей не открылся: " + $_.Exception.Message)
+        Fail ("Каталог не открылся: " + $_.Exception.Message)
     }
-
-    $now = (Get-Date).ToUniversalTime()
-    $h = [int]$now.Hour
-    $dow = [int]$now.DayOfWeek
-    $isPeak = ($dow -ge 1 -and $dow -le 5) -and ((($h -ge 1) -and ($h -lt 4)) -or (($h -ge 6) -and ($h -lt 10)))
-    if ($isPeak) {
-        Warn "Сейчас PEAK: input $0.30 / cache $0.006 / output $1.20 за M"
-    } else {
-        Ok "Сейчас OFF-PEAK: input $0.15 / cache $0.003 / output $0.60 за M"
-    }
-    Ok "Peak-окно: 01:00-04:00 и 06:00-10:00 UTC, Пн-Пт (04:00-07:00 и 09:00-13:00 МСК)"
+    Ok "Актуальный самый дешёвый провайдер: scripts/or-price.sh (ключ не нужен)"
 } else {
-    Warn "Пропускаем: нет ключа"
+    Warn "Пропускаем проверку API: нет ключа"
 }
 
 # --- 5. Конфиги -------------------------------------------------------------

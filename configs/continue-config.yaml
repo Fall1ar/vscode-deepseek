@@ -2,15 +2,14 @@ name: DeepSeek
 version: 1.0.0
 schema: v1
 
-# Ключ: %USERPROFILE%\.continue\.env  ->  DEEPSEEK_API_KEY=sk-...
-# Continue подхватит и переменную окружения.
+# Ключ OpenRouter: %USERPROFILE%\.continue\.env  ->  OPENROUTER_API_KEY=sk-or-v1-...
 
 models:
   - name: DeepSeek V4.1 Flash
-    provider: deepseek
-    model: deepseek-flash
-    apiBase: https://api.deepseek.com/v1
-    apiKey: ${{ secrets.DEEPSEEK_API_KEY }}
+    provider: openrouter
+    model: deepseek/deepseek-v4.1-flash-1017
+    apiBase: https://openrouter.ai/api/v1
+    apiKey: ${{ secrets.OPENROUTER_API_KEY }}
     defaultCompletionOptions:
       contextLength: 524288
       maxTokens: 65536
@@ -22,14 +21,14 @@ models:
       - name: summarize
       - name: autocomplete
 
-  # Полный контекст 1M — раскомментируй, если нужен
-  # - name: DeepSeek V4.1 Flash 1M
-  #   provider: deepseek
-  #   model: deepseek-flash[1m]
-  #   apiBase: https://api.deepseek.com/v1
-  #   apiKey: ${{ secrets.DEEPSEEK_API_KEY }}
+  # Строго самый дешёвый провайдер (суффикс :floor)
+  # - name: DeepSeek V4.1 Flash (floor)
+  #   provider: openrouter
+  #   model: deepseek/deepseek-v4.1-flash-1017:floor
+  #   apiBase: https://openrouter.ai/api/v1
+  #   apiKey: ${{ secrets.OPENROUTER_API_KEY }}
   #   defaultCompletionOptions:
-  #     contextLength: 1048576
+  #     contextLength: 524288
   #     maxTokens: 65536
   #     promptCaching: true
   #   roles:

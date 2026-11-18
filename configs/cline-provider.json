@@ -1,25 +1,29 @@
 {
   "_comment": [
     "Профили провайдера для Cline / Kilo Code / Roo Code.",
-    "Основной — прямой DeepSeek API (официальный, автоматический кэш, Anthropic-совместимый).",
-    "Запасной — OpenRouter: дешевле на выводе, полезен в пиковые часы и для батчей.",
     "",
-    "Для Cline: Settings -> API Provider = 'OpenAI Compatible', поля ниже.",
-    "Или одной командой:",
-    "  cline auth -p openai-compatible -k \"КЛЮЧ\" -m deepseek-flash -b https://api.deepseek.com/v1",
-    "Импорт в Roo/Kilo: \"roo-cline.autoImportSettingsPath\" в settings.json -> configs/kilo-code-settings.json",
+    "Основной — OpenRouter: у DeepSeek V4.1 Flash 51 провайдер с разбросом цен в 7 раз,",
+    "маршрутизация по умолчанию сама берёт самый дешёвый надёжный (цена взвешена обратно",
+    "квадратом цены, с авто-фолбэком). Ключ OpenRouter: https://openrouter.ai/keys",
     "",
-    "Фиксация провайдера в OpenRouter: в теле запроса provider.order = [\"sail-research\"]."
+    "Профили:",
+    "  deepseek-openrouter       — базовый, дефолтная маршрутизация (цена x скорость)",
+    "  deepseek-openrouter-floor — суффикс :floor, строго самый дешёвый (admits flex-тарифы)",
+    "  deepseek-direct           — прямой официальный API DeepSeek (без посредников)",
+    "",
+    "Зафиксировать конкретного провайдера (если Cline/Kilo умеют передавать provider):",
+    "  provider = { \"order\": [\"sail-research\"], \"allow_fallbacks\": true }",
+    "Актуальный список самых дешёвых — scripts/or-price.sh (ключ не нужен)."
   ],
 
   "providerProfiles": {
-    "currentApiConfigName": "deepseek-direct",
+    "currentApiConfigName": "deepseek-openrouter",
     "apiConfigs": {
-      "deepseek-direct": {
+      "deepseek-openrouter": {
         "apiProvider": "openai",
-        "openAiBaseUrl": "https://api.deepseek.com/v1",
-        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_DEEPSEEK",
-        "openAiModelId": "deepseek-flash",
+        "openAiBaseUrl": "https://openrouter.ai/api/v1",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
+        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,
@@ -28,11 +32,24 @@
         }
       },
 
-      "deepseek-openrouter": {
+      "deepseek-openrouter-floor": {
         "apiProvider": "openai",
         "openAiBaseUrl": "https://openrouter.ai/api/v1",
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
-        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
+        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017:floor",
+        "openAiCustomModelInfo": {
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "supportsImages": true,
+          "supportsPromptCache": true
+        }
+      },
+
+      "deepseek-direct": {
+        "apiProvider": "openai",
+        "openAiBaseUrl": "https://api.deepseek.com/v1",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_DEEPSEEK",
+        "openAiModelId": "deepseek-flash",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,

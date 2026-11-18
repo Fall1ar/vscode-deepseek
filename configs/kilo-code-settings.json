@@ -1,19 +1,20 @@
 {
   "_comment": [
     "Готовый профиль для импорта в Kilo Code / Roo Code.",
-    "Импорт: VS Code -> Settings -> Roo Code -> Auto-import settings -> указать путь к этому файлу.",
+    "Импорт: VS Code -> Settings -> Roo Code -> Auto-import settings -> путь к этому файлу.",
     "Или в settings.json проекта: \"roo-cline.autoImportSettingsPath\" -> путь к этому файлу.",
-    "Модель deepseek-flash = DeepSeek V4.1 Flash 1017 (актуальная на 18.11.2026)."
+    "Модель deepseek/deepseek-v4.1-flash-1017 — актуальная версия DeepSeek V4.1 Flash (17.10.2026).",
+    "Самый дешёвый провайдер на сейчас: scripts/or-price.sh"
   ],
 
   "providerProfiles": {
-    "currentApiConfigName": "deepseek-direct",
+    "currentApiConfigName": "deepseek-openrouter",
     "apiConfigs": {
-      "deepseek-direct": {
+      "deepseek-openrouter": {
         "apiProvider": "openai",
-        "openAiBaseUrl": "https://api.deepseek.com/v1",
-        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_DEEPSEEK",
-        "openAiModelId": "deepseek-flash",
+        "openAiBaseUrl": "https://openrouter.ai/api/v1",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
+        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,

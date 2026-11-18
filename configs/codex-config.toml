@@ -1,23 +1,32 @@
-# Codex CLI на DeepSeek.
+# Codex CLI на DeepSeek через OpenRouter.
 # Файл: %USERPROFILE%\.codex\config.toml
 #
-# Ключ берётся из переменной окружения DEEPSEEK_API_KEY — в файле его нет:
-#   setx DEEPSEEK_API_KEY "sk-..."
+#   setx OPENROUTER_API_KEY "sk-or-v1-..."
 #
-# wire_api = "chat" — DeepSeek отдаёт Chat Completions. (У DeepSeek есть и
-# Responses API, но с ним Codex упирается в несовпадение полей; chat надёжнее.)
+# Ключа в файле нет — он читается из переменной окружения.
+# wire_api = "chat": DeepSeek отдаёт Chat Completions, а у Codex с Responses API
+# бывают расхождения полей — chat надёжнее.
 
-model = "deepseek-flash"
-model_provider = "deepseek"
+model = "deepseek/deepseek-v4.1-flash-1017"
+model_provider = "openrouter"
 model_context_window = 524288
 preferred_auth_method = "apikey"
 requires_openai_auth = false
 
-[model_providers.deepseek]
-name = "DeepSeek"
-base_url = "https://api.deepseek.com/v1"
-env_key = "DEEPSEEK_API_KEY"
+[model_providers.openrouter]
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+env_key = "OPENROUTER_API_KEY"
 wire_api = "chat"
 
-# Если нужен полный контекст 1M — поменяй model на "deepseek-flash[1m]"
-# и model_context_window на 1048576.
+# Вариант «строго самый дешёвый» — замени model на:
+#   model = "deepseek/deepseek-v4.1-flash-1017:floor"
+#
+# Вариант «официальный API DeepSeek напрямую» — замени блок выше на:
+#   model = "deepseek-flash"
+#   model_provider = "deepseek"
+#   [model_providers.deepseek]
+#   name = "DeepSeek"
+#   base_url = "https://api.deepseek.com/v1"
+#   env_key = "DEEPSEEK_API_KEY"
+#   wire_api = "chat"

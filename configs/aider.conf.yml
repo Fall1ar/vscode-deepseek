@@ -1,14 +1,17 @@
-# Aider на DeepSeek.
+# Aider на DeepSeek через OpenRouter.
 # Файл: %USERPROFILE%\.aider.conf.yml
 #
-# Ключ берётся из окружения: setx DEEPSEEK_API_KEY "sk-..."
-# (aider/litellm сам подхватывает DEEPSEEK_API_KEY для провайдера deepseek)
+#   setx OPENROUTER_API_KEY "sk-or-v1-..."
+#
+# Aider/litellm сам подхватывает OPENROUTER_API_KEY для провайдера openrouter.
 
-model: deepseek/deepseek-flash
+model: openrouter/deepseek/deepseek-v4.1-flash-1017
 model-context-length: 524288
 model-max-tokens: 65536
+api-base: https://openrouter.ai/api/v1
 
 # Ограничение числа диффов в ответе — чтобы не выпадать из контекста:
 diff-max-tokens: 8192
 
-# Для полного контекста 1M: model: deepseek/deepseek-flash[1m]
+# Строго самый дешёвый вариант:
+#   model: openrouter/deepseek/deepseek-v4.1-flash-1017:floor
