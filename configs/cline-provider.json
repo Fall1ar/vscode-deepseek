@@ -5,7 +5,9 @@
     "и заполнить поля из этого файла. Или одной командой:",
     "  cline auth -p openai-compatible -k \"КЛЮЧ\" -m MiniMax-M3.1-Flash -b https://api.minimax.io/v1",
     "Формат файла тот же, что у Roo Code / Kilo Code (импорт через",
-    "\"roo-cline.autoImportSettingsPath\")."
+    "\"roo-cline.autoImportSettingsPath\").",
+    "Два профиля: minimax = напрямую (Subscription Key или PAYG-ключ),",
+    "minimax-openrouter = через OpenRouter (вдвое дешевле на том же токене)."
   ],
 
   "providerProfiles": {
@@ -16,6 +18,19 @@
         "openAiBaseUrl": "https://api.minimax.io/v1",
         "openAiApiKey": "ВСТАВЬ_СВОЙ_КЛЮЧ",
         "openAiModelId": "MiniMax-M3.1-Flash",
+        "openAiCustomModelInfo": {
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "supportsImages": true,
+          "supportsPromptCache": true
+        }
+      },
+
+      "minimax-openrouter": {
+        "apiProvider": "openai",
+        "openAiBaseUrl": "https://openrouter.ai/api/v1",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
+        "openAiModelId": "minimax/minimax-m3.1-flash",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,
