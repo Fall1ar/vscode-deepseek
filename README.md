@@ -192,6 +192,35 @@ off-peak **$0.15 / $0.003 / $0.60**, в peak — вдвое дороже.
 
 Профили `deepseek-openrouter` и `deepseek-direct` уже в `configs/cline-provider.json`.
 
+### Управление OpenRouter
+
+У OpenRouter есть Management API — значит расходом и ключами можно управлять
+программно, а не глазами в браузере.
+
+**Уровень 1 — inference-ключ** (`sk-or-v1-...`). Только чтение:
+- `GET /api/v1/credits` — остаток кредитов и общий расход;
+- `GET /api/v1/key` — расход по ключу (`usage_daily/weekly/monthly`),
+  `limit_remaining`, `budgets`, `effective_budget`, `resets_at`;
+- `GET /api/v1/models/{model}/endpoints` — живые цены по всем провайдерам;
+- `GET /api/v1/generation?id=…` — детали конкретного запроса.
+
+**Уровень 2 — Management-ключ** (Settings → Management API Keys). Управление:
+- `GET|POST /api/v1/keys`, `GET|PATCH|DELETE /api/v1/keys/{hash}`;
+- у каждого ключа задаются **лимит расхода в USD** и период сброса
+  (`limit_reset`: daily / weekly / monthly, сброс в 00:00 UTC), срок жизни
+  `expires_at`, флаг `include_byok_in_limit`.
+
+Готовые скрипты:
+
+| Скрипт | Что делает |
+|---|---|
+| `scripts/orcheck.ps1` | кредиты, расход по ключу, прогноз месяца по текущему темпу, таблица провайдеров и цен, 10 самых дешёвых моделей |
+| `scripts/or-keys.sh` | `list` / `create <name> [limit] [reset]` / `enable` / `disable` / `delete` |
+
+Практическая схема: три ключа с потолками —
+`vscode-cline` $10/мес, `experiments` $2/мес, `nightly` $5/нед.
+Агент, ушедший в цикл, упирается в потолок ключа, а не в кошелёк.
+
 ---
 
 ## Маршрут 1 — агент прямо в редакторе (основной)
