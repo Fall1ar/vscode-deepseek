@@ -148,6 +148,50 @@ API Key — баланс. В расширениях Subscription Key назыв�
 - Model ID: `minimax/minimax-m3.1-flash`
 - заголовки: `HTTP-Referer: https://github.com/Fall1ar/vscode-minimax`, `X-Title: vscode-minimax`
 
+### Второй дешёвый движок: DeepSeek V4.1 Flash 1017
+
+Не замена M3.1-Flash, а **второй профиль** — в кодовой агентке он сильнее и
+дешевле на выводе. Обновление от 17.10.2026: MoE 552B (16B активных), контекст
+1 048 576, вывод до 384K, мультимодальность, tool calling, MIT, веса открыты.
+
+**Живые цены на OpenRouter (51 провайдер, разброс в 7 раз):**
+
+| Провайдер | Input | Output | Кэш |
+|---|---|---|---|
+| **Sail Research** (fp4) | $0.04/M | **$0.07/M** | $0.007/M |
+| Particle AI (flex) | $0.04/M | $0.30/M | $0.015/M |
+| DeepInfra (flex) | $0.078/M | $0.235/M | **$0.0024/M** |
+| Wafer | $0.036/M | $0.50/M | $0.01/M |
+| batch-вариант `:batch` | $0.036/M | $0.15/M | $0.003/M |
+
+Фиксация конкретного провайдера — в теле запроса:
+```json
+{"provider": {"order": ["sail-research"], "allow_fallbacks": false}}
+```
+
+**Прямой API DeepSeek** (`https://api.deepseek.com`, модель `deepseek-flash`):
+off-peak **$0.15 / $0.003 / $0.60**, в peak — вдвое дороже.
+**Peak: 01:00–04:00 и 06:00–10:00 UTC Пн–Пт** (= 04:00–07:00 и 09:00–13:00 МСК).
+Всё остальное, включая выходные, — off-peak. Кэш префикса **автоматический**,
+без заголовков и флагов. С 04:00 UTC 18.11.2026 server-side search и web fetch
+не тарифицируются. Есть и **Anthropic-совместимый endpoint**
+`https://api.deepseek.com/anthropic` — это подключает DeepSeek к Claude Code.
+
+**Кто сильнее (карточка моделей MiniMax):**
+
+| Бенчмарк | M3.1-Flash | DeepSeek V4.1 Flash-1017 |
+|---|---|---|
+| Terminal-Bench 4.0 | 38.1 | **42.3** |
+| DeepSWE v1.1 | 73.7 | **77.0** |
+| NL2Repo-Bench | 61.2 | **68.2** |
+| Automation-Bench v1.0.6 | **62.8** | 60.5 |
+| HLE (без инструментов) | **43.4** | 42.6 |
+| SWE Refactor Bench | **23.0** | — |
+
+Вывод: **DeepSeek — код**, **MiniMax — агентная автоматизация**. Разводи их по задачам.
+
+Профили `deepseek-openrouter` и `deepseek-direct` уже в `configs/cline-provider.json`.
+
 ---
 
 ## Маршрут 1 — агент прямо в редакторе (основной)

@@ -7,7 +7,9 @@
     "Формат файла тот же, что у Roo Code / Kilo Code (импорт через",
     "\"roo-cline.autoImportSettingsPath\").",
     "Два профиля: minimax = напрямую (Subscription Key или PAYG-ключ),",
-    "minimax-openrouter = через OpenRouter (вдвое дешевле на том же токене)."
+    "minimax-openrouter = через OpenRouter (вдвое дешевле на том же токене).",
+    "Плюс deepseek-openrouter и deepseek-direct — второй дешёвый движок.",
+    "Фиксация провайдера в OpenRouter: в теле запроса provider.order = [\"sail-research\"]."
   ],
 
   "providerProfiles": {
@@ -31,6 +33,32 @@
         "openAiBaseUrl": "https://openrouter.ai/api/v1",
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
         "openAiModelId": "minimax/minimax-m3.1-flash",
+        "openAiCustomModelInfo": {
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "supportsImages": true,
+          "supportsPromptCache": true
+        }
+      },
+
+      "deepseek-openrouter": {
+        "apiProvider": "openai",
+        "openAiBaseUrl": "https://openrouter.ai/api/v1",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
+        "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
+        "openAiCustomModelInfo": {
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "supportsImages": true,
+          "supportsPromptCache": true
+        }
+      },
+
+      "deepseek-direct": {
+        "apiProvider": "openai",
+        "openAiBaseUrl": "https://api.deepseek.com",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_DEEPSEEK",
+        "openAiModelId": "deepseek-flash",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,
