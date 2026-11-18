@@ -1,83 +1,124 @@
-<#
-  verify-model.ps1 — реальная проверка, что ключ и модель работают.
-  Запуск:  powershell -ExecutionPolicy Bypass -File verify-model.ps1
-  Ключ берётся из $env:MINIMAX_API_KEY (или $env:OPENAI_API_KEY), можно задать -Key.
-#>
+#!/usr/bin/env pwsh
+# Проверка модели DeepSeek: каталог, реальный запрос, попадание в кэш и цена.
+#   powershell -ExecutionPolicy Bypass -File scripts\verify-model.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\verify-model.ps1 -Model "deepseek-flash[1m]"
 
 param(
-    [string]$Key = $env:MINIMAX_API_KEY,
-    [string]$Model = 'MiniMax-M3.1-Flash',
-    [string]$Base = 'https://api.minimax.io/v1'
+    [string]$Key = $env:DEEPSEEK_API_KEY,
+    [string]$Model = "deepseek-flash",
+    [string]$Base = "https://api.deepseek.com/v1"
 )
 
 $ErrorActionPreference = 'Continue'
 
-if (-not $Key) { $Key = $env:OPENAI_API_KEY }
+function Section($t) { Write-Host "`n$t" -ForegroundColor Cyan }
+function Ok($t)      { Write-Host "  [ok] $t" -ForegroundColor Green }
+function Warn($t)    { Write-Host "  [!]  $t" -ForegroundColor Yellow }
+function Fail($t)    { Write-Host "  [FAIL] $t" -ForegroundColor Red }
+
+if (-not $Key) { $Key = $env:ANTHROPIC_AUTH_TOKEN }
 if (-not $Key) {
-    Write-Host "Нет ключа. Задай MINIMAX_API_KEY или запусти: verify-model.ps1 -Key <ключ>" -ForegroundColor Red
+    Fail "Ключ не найден. Задай DEEPSEEK_API_KEY (или ANTHROPIC_AUTH_TOKEN)."
     exit 1
 }
 
-Write-Host "Проверяю $Model на $Base ..." -ForegroundColor Cyan
+$headers = @{ Authorization = "Bearer $Key"; 'Content-Type' = 'application/json' }
 
-# --- 1. Модель в каталоге -------------------------------------------------
-Write-Host "`n[1] Каталог моделей" -ForegroundColor Cyan
+# --- 1. Каталог -------------------------------------------------------------
+Section "1. Каталог моделей"
 try {
-    $m = Invoke-RestMethod -Uri "$Base/models" -Headers @{ Authorization = "Bearer $Key" } -TimeoutSec 25
+    $m = Invoke-RestMethod -Uri "$Base/models" -Headers $headers -TimeoutSec 25
     $ids = @($m.data | ForEach-Object { $_.id })
-    Write-Host "  доступно: $($ids -join ', ')"
+    Ok ("доступно: " + ($ids -join ', '))
     if ($ids -notcontains $Model) {
-        Write-Host "  [!] '$Model' в каталоге нет. Проверь модель: M2.5/M2.7 выведены из эксплуатации 18.11.2026." -ForegroundColor Yellow
+        Warn ("$Model в каталоге нет — проверь имя модели")
     }
 } catch {
-    Write-Host "  [FAIL] $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "         Частая причина: неверный base URL (нужен https://api.minimax.io/v1) или пустой баланс при PAYG-ключе." -ForegroundColor Yellow
+    Fail ("Каталог не открылся: " + $_.Exception.Message)
     exit 2
 }
 
-# --- 2. Реальный запрос ----------------------------------------------------
-Write-Host "`n[2] Тестовый запрос (chat/completions)" -ForegroundColor Cyan
-$body = @{
+# --- 2. Тестовый запрос + кэш ----------------------------------------------
+Section "2. Реальный запрос и кэш"
+
+# Длинный префикс, чтобы вторая отправка гарантированно попала в кэш.
+$pad = 'Повтори этот технический текст про кэширование промптов: '
+$system = $pad + ($pad * 120)
+$payload = @{
     model       = $Model
-    messages    = @(@{ role = 'user'; content = 'Ответь ровно одним словом: работает?' })
-    max_tokens  = 64
-    temperature = 0.1
+    messages    = @(
+        @{ role = 'system'; content = $system },
+        @{ role = 'user';   content = 'Ответь одним словом: ок' }
+    )
+    max_tokens  = 32
+    stream      = $false
 } | ConvertTo-Json -Depth 6
 
-$sw = [Diagnostics.Stopwatch]::StartNew()
+$bytes = [Text.Encoding]::UTF8.GetBytes($payload)
+
 try {
-    $r = Invoke-RestMethod -Method Post -Uri "$Base/chat/completions" `
-         -Headers @{ Authorization = "Bearer $Key"; 'Content-Type' = 'application/json' } `
-         -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 60
-    $sw.Stop()
-
-    $text = $r.choices[0].message.content
-    Write-Host "  ответ: $text" -ForegroundColor Green
-    Write-Host "  время: $([int]$sw.Elapsed.TotalMilliseconds) мс"
-
-    if ($r.usage) {
-        Write-Host "`n[3] Расход" -ForegroundColor Cyan
-        Write-Host "  input tokens : $($r.usage.prompt_tokens)"
-        Write-Host "  output tokens: $($r.usage.completion_tokens)"
-        $cached = $r.usage.prompt_tokens_details.cached_tokens
-        if ($null -ne $cached) {
-            $pct = if ($r.usage.prompt_tokens -gt 0) { [int](100 * $cached / $r.usage.prompt_tokens) } else { 0 }
-            Write-Host "  из них в кэше: $cached ($pct%)" -ForegroundColor $(if ($pct -gt 30) { 'Green' } else { 'Yellow' })
-            if ($pct -lt 30) {
-                Write-Host "  [!] Кэш почти не работает. Проверь supportsPromptCache / promptCaching." -ForegroundColor Yellow
-            }
-        } else {
-            Write-Host "  (в ответе нет prompt_tokens_details — кэш не отдаётся)" -ForegroundColor Yellow
-        }
+    $r1 = Invoke-RestMethod -Method Post -Uri "$Base/chat/completions" -Headers $headers -Body $bytes -TimeoutSec 120
+    $u1 = $r1.usage
+    Ok ("запрос 1 (холодный): prompt=" + $u1.prompt_tokens + "  completion=" + $u1.completion_tokens)
+    if ($r1.choices.Count -gt 0) {
+        $txt = $r1.choices[0].message.content
+        if ($txt.Length -gt 60) { $txt = $txt.Substring(0, 60) }
+        Ok ("ответ: " + $txt)
     }
-    Write-Host "`nГОТОВО: $Model работает на твоём ключе." -ForegroundColor Green
-    exit 0
 } catch {
-    Write-Host "  [FAIL] $($_.Exception.Message)" -ForegroundColor Red
-    if ($_.ErrorDetails.Message) { Write-Host "  $($_.ErrorDetails.Message)" -ForegroundColor DarkYellow }
-    Write-Host "`nЧастые причины:" -ForegroundColor Yellow
-    Write-Host "  401 — неверный ключ или ключ от другого региона (нужен minimax.io, не minimaxi.com)"
-    Write-Host "  400 с mention effort — пробовали reasoning.effort=none; так нельзя, модель всегда размышляет"
-    Write-Host "  404 model not found — модель выведена из эксплуатации (M2.5/M2.7 — нет с 18.11.2026) или нет доступа к семейству"
+    Fail ("Запрос не прошёл: " + $_.Exception.Message)
+    if ($_.ErrorDetails.Message) { Write-Host "  " + $_.ErrorDetails.Message -ForegroundColor DarkYellow }
     exit 3
 }
+
+try {
+    $r2 = Invoke-RestMethod -Method Post -Uri "$Base/chat/completions" -Headers $headers -Body $bytes -TimeoutSec 120
+    $u2 = $r2.usage
+    $hit = 0
+    if ($u2.PSObject.Properties.Name -contains 'prompt_cache_hit_tokens') { $hit = $u2.prompt_cache_hit_tokens }
+    $miss = $u2.prompt_tokens
+    $ratio = 0
+    if ($u2.prompt_tokens -gt 0) { $ratio = [math]::Round(100 * $hit / $u2.prompt_tokens, 1) }
+    Ok ("запрос 2 (прогретый): prompt=" + $u2.prompt_tokens + "  cache_hit=" + $hit + "  (" + $ratio + "%)")
+    if ($hit -gt 0) {
+        Ok "Кэш работает — повторяющиеся префиксы почти бесплатны"
+    } else {
+        Warn "Кэш не сработал. Проверь, что используешь один и тот же префикс и base_url api.deepseek.com"
+    }
+} catch {
+    Warn ("Второй запрос не прошёл: " + $_.Exception.Message)
+}
+
+# --- 3. Цена ----------------------------------------------------------------
+Section "3. Сколько стоил запрос"
+$now = (Get-Date).ToUniversalTime()
+$h = [int]$now.Hour
+$dow = [int]$now.DayOfWeek
+$isPeak = ($dow -ge 1 -and $dow -le 5) -and ((($h -ge 1) -and ($h -lt 4)) -or (($h -ge 6) -and ($h -lt 10)))
+
+$inRate = 0.15
+$outRate = 0.60
+$cacheRate = 0.003
+$window = 'OFF-PEAK'
+if ($isPeak) {
+    $inRate = 0.30
+    $outRate = 1.20
+    $cacheRate = 0.006
+    $window = 'PEAK'
+}
+
+$inTokens = 0
+$outTokens = 0
+$hitTokens = 0
+if ($r2) { $inTokens = $r2.usage.prompt_tokens; $outTokens = $r2.usage.completion_tokens }
+if ($r2 -and ($r2.usage.PSObject.Properties.Name -contains 'prompt_cache_hit_tokens')) { $hitTokens = $r2.usage.prompt_cache_hit_tokens }
+
+$missTokens = $inTokens - $hitTokens
+if ($missTokens -lt 0) { $missTokens = 0 }
+$cost = ($missTokens * $inRate + $hitTokens * $cacheRate + $outTokens * $outRate) / 1000000
+
+Ok ("окно: " + $window + " (UTC " + $now.ToString('HH:mm') + ", " + $now.DayOfWeek + ")")
+Ok ("стоимость запроса: " + [math]::Round($cost, 6) + " USD")
+Ok ("из них: свежий ввод " + $missTokens + " ток, кэш " + $hitTokens + " ток, вывод " + $outTokens + " ток")
+
+Write-Host "`nГотово.`n" -ForegroundColor Cyan

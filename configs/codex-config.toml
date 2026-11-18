@@ -1,23 +1,23 @@
-# Codex CLI + MiniMax M3.1-Flash
+# Codex CLI на DeepSeek.
 # Файл: %USERPROFILE%\.codex\config.toml
-# Или автоматически: npx -y mmx-cli@latest agent setup  -> выбрать Codex
 #
-# ВАЖНО: context window = 524288 (512K), а не 1M.
-# По документации MiniMax качество сопоставимо, а оценка расходов ~20% ниже —
-# платишь ты по окну, а не по факту.
+# Ключ берётся из переменной окружения DEEPSEEK_API_KEY — в файле его нет:
+#   setx DEEPSEEK_API_KEY "sk-..."
+#
+# wire_api = "chat" — DeepSeek отдаёт Chat Completions. (У DeepSeek есть и
+# Responses API, но с ним Codex упирается в несовпадение полей; chat надёжнее.)
 
-model = "MiniMax-M3.1-Flash"
-model_provider = "minimax"
+model = "deepseek-flash"
+model_provider = "deepseek"
 model_context_window = 524288
 preferred_auth_method = "apikey"
-forced_login_method = "api"
+requires_openai_auth = false
 
-[model_providers.minimax]
-name = "MiniMax"
-base_url = "https://api.minimax.io/v1"
-experimental_bearer_token = "ВСТАВЬ_M_PLAN_КЛЮЧ"
-wire_api = "responses"
+[model_providers.deepseek]
+name = "DeepSeek"
+base_url = "https://api.deepseek.com/v1"
+env_key = "DEEPSEEK_API_KEY"
+wire_api = "chat"
 
-# --- Не меняй reasoning.effort на "none" -----------------------------------
-# MiniMax-M3.1-Flash всегда размышляет; запрос с effort="none" вернёт HTTP 400.
-# Допустимые уровни: low | medium | high | xhigh | max (по умолчанию max).
+# Если нужен полный контекст 1M — поменяй model на "deepseek-flash[1m]"
+# и model_context_window на 1048576.

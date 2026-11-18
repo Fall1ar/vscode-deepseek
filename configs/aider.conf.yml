@@ -1,20 +1,14 @@
-# Aider + MiniMax M3.1-Flash
+# Aider на DeepSeek.
 # Файл: %USERPROFILE%\.aider.conf.yml
-# Ключ лучше задать переменной окружения, а не писать сюда:
-#   setx OPENAI_API_KEY "твой_м_plan_ключ"   (в cmd)
-#   $env:OPENAI_API_KEY="..."               (в Git Bash / PowerShell)
+#
+# Ключ берётся из окружения: setx DEEPSEEK_API_KEY "sk-..."
+# (aider/litellm сам подхватывает DEEPSEEK_API_KEY для провайдера deepseek)
 
-model: openai/MiniMax-M3.1-Flash
-openai-api-base: https://api.minimax.io/v1
-
-# 512K — рекомендация MiniMax: качество то же, расходы ~20% ниже 1M.
+model: deepseek/deepseek-flash
 model-context-length: 524288
+model-max-tokens: 65536
 
-# Aider показывает стоимость по ценам из своего каталога; если модера там нет —
-# выставь цену вручную, иначе счёт будет в нулях.
-model-output-token-cost: 0.0000006
+# Ограничение числа диффов в ответе — чтобы не выпадать из контекста:
+diff-max-tokens: 8192
 
-# Aider сам пишет в файлы и показывает diff в редакторе — для VS Code это удобнее
-# всего, что есть на рынке именно для «точечных правок».
-auto-commits: false
-dirty-commits: false
+# Для полного контекста 1M: model: deepseek/deepseek-flash[1m]

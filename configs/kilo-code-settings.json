@@ -1,33 +1,19 @@
 {
   "_comment": [
-    "Профиль для Roo Code / Kilo Code.",
-    "Roo Code архивирован в мае 2026 — живой форк это Kilo Code.",
-    "Импорт: в settings.json твоего проекта укажи путь к этому файлу:",
-    "  \"roo-cline.autoImportSettingsPath\": \"C:/Users/<ТЫ>/vscode-minimax/configs/kilo-code-settings.json\"",
-    "Импорт мержит профили и никогда не удаляет существующие."
+    "Готовый профиль для импорта в Kilo Code / Roo Code.",
+    "Импорт: VS Code -> Settings -> Roo Code -> Auto-import settings -> указать путь к этому файлу.",
+    "Или в settings.json проекта: \"roo-cline.autoImportSettingsPath\" -> путь к этому файлу.",
+    "Модель deepseek-flash = DeepSeek V4.1 Flash 1017 (актуальная на 18.11.2026)."
   ],
 
   "providerProfiles": {
-    "currentApiConfigName": "minimax",
+    "currentApiConfigName": "deepseek-direct",
     "apiConfigs": {
-      "minimax": {
+      "deepseek-direct": {
         "apiProvider": "openai",
-        "openAiBaseUrl": "https://api.minimax.io/v1",
-        "openAiApiKey": "ВСТАВЬ_M_PLAN_КЛЮЧ",
-        "openAiModelId": "MiniMax-M3.1-Flash",
-        "openAiCustomModelInfo": {
-          "contextWindow": 524288,
-          "maxTokens": 65536,
-          "supportsImages": true,
-          "supportsPromptCache": true
-        }
-      },
-      "minimax-m3": {
-        "_note": "Тяжёлые задачи: архитектура, разбор легаси, тонкие баги. Окно 512K.",
-        "apiProvider": "openai",
-        "openAiBaseUrl": "https://api.minimax.io/v1",
-        "openAiApiKey": "ВСТАВЬ_M_PLAN_КЛЮЧ",
-        "openAiModelId": "MiniMax-M3",
+        "openAiBaseUrl": "https://api.deepseek.com/v1",
+        "openAiApiKey": "ВСТАВЬ_КЛЮЧ_DEEPSEEK",
+        "openAiModelId": "deepseek-flash",
         "openAiCustomModelInfo": {
           "contextWindow": 524288,
           "maxTokens": 65536,

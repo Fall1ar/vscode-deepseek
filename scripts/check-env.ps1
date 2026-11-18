@@ -1,116 +1,89 @@
-<#
-  check-env.ps1 — проверка готовности VS Code + MiniMax.
-  Запуск:  powershell -ExecutionPolicy Bypass -File check-env.ps1
-
-  Ничего не меняет: только читает состояние и печатает отчёт + следующие шаги.
-#>
+#!/usr/bin/env pwsh
+# Проверка окружения для работы с DeepSeek в VS Code.
+#   powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1
 
 $ErrorActionPreference = 'Continue'
-$Global:OK = 0; $Global:WARN = 0; $Global:FAIL = 0
 
-function Section($t) { Write-Host "`n=== $t ===" -ForegroundColor Cyan }
-function Ok($m)   { Write-Host "  [OK]    $m" -ForegroundColor Green;  $Global:OK++ }
-function Warn($m) { Write-Host "  [!]     $m" -ForegroundColor Yellow; $Global:WARN++ }
-function Fail($m) { Write-Host "  [FAIL]  $m" -ForegroundColor Red;    $Global:FAIL++ }
+function Section($t) { Write-Host "`n$t" -ForegroundColor Cyan }
+function Ok($t)      { Write-Host "  [ok] $t" -ForegroundColor Green }
+function Warn($t)    { Write-Host "  [!]  $t" -ForegroundColor Yellow }
+function Fail($t)    { Write-Host "  [FAIL] $t" -ForegroundColor Red }
 
-Write-Host "MiniMax + VS Code: проверка окружения" -ForegroundColor White
-
-# --- 1. Инструменты ---------------------------------------------------------
-Section "1. Базовые инструменты"
-
+# --- 1. Расширения ----------------------------------------------------------
+Section "1. Расширения VS Code"
+$wanted = @(
+    @{ id = 'anthropic.claude-code';            name = 'Claude Code (официальный)' },
+    @{ id = 'ddcode-gui.deepseek-chat-vscode';  name = 'DD Code GUI (DeepSeek Harness)' },
+    @{ id = 'maskzh.claude-code-integration';   name = 'Claude Code Integration' },
+    @{ id = 'saoudrizwan.claude-dev';           name = 'Cline (агент в редакторе)' }
+)
 $code = Get-Command code -ErrorAction SilentlyContinue
-if ($code) { Ok "VS Code CLI: $($code.Source)" } else { Warn "code в PATH нет (обычно: VS Code -> правый клик по иконке -> Install 'code' command in PATH)" }
-
-$node = Get-Command node -ErrorAction SilentlyContinue
-if ($node) {
-    $ver = (& node --version) 2>$null
-    Ok "Node.js: $ver"
-} else { Warn "Node.js нет — нужен для Codex CLI, OpenCode, Aider и расширений" }
-
-$git = Get-Command git -ErrorAction SilentlyContinue
-if ($git) { Ok "git: $(& git --version)" } else { Fail "git нет — без него никуда" }
-
-$uv = Get-Command uv -ErrorAction SilentlyContinue
-if ($uv) { Ok "uv: $(& uv --version)  (нужен для Graphify)" } else { Warn "uv нет — для Graphify: https://docs.astral.sh/uv/getting-started/installation/" }
-
-$py = Get-Command python -ErrorAction SilentlyContinue
-if ($py) { Ok "python: $(& python --version 2>&1)" } else { Warn "python нет (нужен для Graphify: Python 3.10+)" }
-
-# --- 2. Расширения VS Code -------------------------------------------------
-Section "2. Расширения VS Code"
+$installed = @()
 if ($code) {
-    $installed = & code --list-extensions 2>$null
-    $want = @(
-        @{ id = 'saoudrizwan.claude-dev';      name = 'Cline' },
-        @{ id = 'DenizhanDaklr.minimax-vscode'; name = 'MiniMax (coding) — модели в Copilot Chat' },
-        @{ id = 'Hukilow.minimax-usage';        name = 'MiniMax Usage — квота в статус-баре' },
-        @{ id = 'klarkxy.minimax-vscode-copilot'; name = 'Minimax VScode Copilot — расширенный' }
-    )
-    foreach ($w in $want) {
-        if ($installed -contains $w.id) { Ok "$($w.name)  [$($w.id)]" }
-        else { Warn "$($w.name) не установлен  ->  code --install-extension $($w.id)" }
-    }
-} else {
-    Warn "Пропускаем проверку расширений: нет code CLI"
+    $raw = & code --list-extensions 2>$null
+    if ($raw) { $installed = @($raw) }
+}
+foreach ($w in $wanted) {
+    if ($installed -contains $w.id) { Ok ($w.name + " (" + $w.id + ")") }
+    else { Warn ($w.name + " не установлен — code --install-extension " + $w.id) }
 }
 
-# --- 3. Ключ ---------------------------------------------------------------
-Section "3. Ключ MiniMax"
-$key = $env:MINIMAX_API_KEY
-if (-not $key) { $key = $env:OPENAI_API_KEY }
+# --- 2. CLI -----------------------------------------------------------------
+Section "2. Терминальные инструменты"
+foreach ($tool in @(@{ c = 'claude'; n = 'Claude Code' }, @{ c = 'codex'; n = 'Codex CLI' }, @{ c = 'aider'; n = 'Aider' })) {
+    if (Get-Command $tool.c -ErrorAction SilentlyContinue) { Ok ($tool.n + " — найден") }
+    else { Warn ($tool.n + " не найден (не обязательно)") }
+}
+
+# --- 3. Ключ ----------------------------------------------------------------
+Section "3. Ключ DeepSeek"
+$key = $env:DEEPSEEK_API_KEY
+if (-not $key) { $key = $env:ANTHROPIC_AUTH_TOKEN }
 if (-not $key) {
-    Warn "MINIMAX_API_KEY / OPENAI_API_KEY в окружении не заданы"
-    Warn "Ключ создаётся бесплатно: platform.minimax.io -> API-ключи (PAYG) или console/plan -> Plan Details (M Plan)"
+    Warn "DEEPSEEK_API_KEY не задан"
+    Warn "Получи ключ: https://platform.deepseek.com/api_keys, потом setx DEEPSEEK_API_KEY \"...\""
 } else {
     $masked = $key.Substring(0, [Math]::Min(6, $key.Length)) + '...' + $key.Substring([Math]::Max(0, $key.Length - 4))
-    Ok "Ключ найден: $masked"
+    Ok ("Ключ найден: " + $masked)
 }
 
-# --- 4. Проверка API -------------------------------------------------------
-Section "4. Модель отвечает?"
+# --- 4. API -----------------------------------------------------------------
+Section "4. Модели и цена"
 if ($key) {
-    $headers = @{ Authorization = "Bearer $key"; 'Content-Type' = 'application/json' }
+    $headers = @{ Authorization = "Bearer $key" }
     try {
-        $models = Invoke-RestMethod -Uri 'https://api.minimax.io/v1/models' -Headers $headers -TimeoutSec 25
-        $ids = @($models.data | ForEach-Object { $_.id })
-        if ($ids.Count -gt 0) {
-            Ok "Модели в каталоге: $($ids -join ', ')"
-            if ($ids -contains 'MiniMax-M3.1-Flash') {
-                Ok "MiniMax-M3.1-Flash доступна по этому ключу"
-            } else {
-                Warn "MiniMax-M3.1-Flash в каталоге НЕТ. Проверь модель: M2.5/M2.7 выведены из эксплуатации 18.11.2026"
-            }
-        } else { Warn "Каталог пуст" }
+        $m = Invoke-RestMethod -Uri 'https://api.deepseek.com/v1/models' -Headers $headers -TimeoutSec 25
+        $ids = @($m.data | ForEach-Object { $_.id })
+        Ok ("Модели: " + ($ids -join ', '))
     } catch {
-        Fail "Каталог моделей не открылся: $($_.Exception.Message)"
-        Write-Host "  Частая причина — неверный регион base URL (нужен https://api.minimax.io/v1) или пустой баланс при PAYG." -ForegroundColor Yellow
+        Fail ("Каталог моделей не открылся: " + $_.Exception.Message)
     }
+
+    $now = (Get-Date).ToUniversalTime()
+    $h = [int]$now.Hour
+    $dow = [int]$now.DayOfWeek
+    $isPeak = ($dow -ge 1 -and $dow -le 5) -and ((($h -ge 1) -and ($h -lt 4)) -or (($h -ge 6) -and ($h -lt 10)))
+    if ($isPeak) {
+        Warn "Сейчас PEAK: input $0.30 / cache $0.006 / output $1.20 за M"
+    } else {
+        Ok "Сейчас OFF-PEAK: input $0.15 / cache $0.003 / output $0.60 за M"
+    }
+    Ok "Peak-окно: 01:00-04:00 и 06:00-10:00 UTC, Пн-Пт (04:00-07:00 и 09:00-13:00 МСК)"
 } else {
-    Warn "Пропускаем: нет ключа в окружении"
+    Warn "Пропускаем: нет ключа"
 }
 
-# --- 5. Конфиги ------------------------------------------------------------
+# --- 5. Конфиги -------------------------------------------------------------
 Section "5. Конфиги"
 $home_ = $env:USERPROFILE
 $checks = @(
-    @{ path = "$home_\.codex\config.toml";            name = 'Codex CLI' },
-    @{ path = "$home_\.continue\config.yaml";         name = 'Continue' },
-    @{ path = "$home_\.continue\.env";                 name = 'Continue (.env с ключом)' },
-    @{ path = "$home_\.aider.conf.yml";                name = 'Aider' }
+    @{ p = Join-Path $home_ '.codex\config.toml';      n = 'Codex CLI' },
+    @{ p = Join-Path $home_ '.aider.conf.yml';          n = 'Aider' },
+    @{ p = Join-Path $home_ '.continue\config.yaml';    n = 'Continue' }
 )
 foreach ($c in $checks) {
-    if (Test-Path $c.path) { Ok "$($c.name): $($c.path)" }
-    else { Warn "$($c.name): нет $($c.path)" }
+    if (Test-Path $c.p) { Ok ($c.n + ": " + $c.p) }
+    else { Warn ($c.n + ": не найден " + $c.p) }
 }
 
-# --- Итог ------------------------------------------------------------------
-Write-Host ""
-Write-Host "Итог: OK=$Global:OK  WARN=$Global:WARN  FAIL=$Global:FAIL" -ForegroundColor White
-Write-Host ""
-Write-Host "Следующие шаги:" -ForegroundColor White
-Write-Host "  1) code --install-extension saoudrizwan.claude-dev"
-Write-Host "  2) code --install-extension DenizhanDaklr.minimax-vscode"
-Write-Host "  3) code --install-extension Hukilow.minimax-usage"
-Write-Host "  4) В Cline: API Provider = OpenAI Compatible, Base URL = https://api.minimax.io/v1,"
-Write-Host "     Model ID = MiniMax-M3.1-Flash, Context Window = 524288, Prompt Cache = true"
-Write-Host "  5) powershell -ExecutionPolicy Bypass -File verify-model.ps1"
+Write-Host "`nГотово.`n" -ForegroundColor Cyan
