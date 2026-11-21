@@ -135,14 +135,22 @@ Anthropic-эндпоинт (`https://openrouter.ai/api/v1/messages`).
 ```cmd
 setx ANTHROPIC_BASE_URL "https://openrouter.ai/api"
 setx ANTHROPIC_AUTH_TOKEN "sk-or-v1-..."
-setx ANTHROPIC_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx ANTHROPIC_DEFAULT_OPUS_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx ANTHROPIC_DEFAULT_SONNET_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx ANTHROPIC_DEFAULT_HAIKU_MODEL "deepseek/deepseek-v4.1-flash-1017"
-setx CLAUDE_CODE_SUBAGENT_MODEL "deepseek/deepseek-v4.1-flash-1017"
+setx ANTHROPIC_MODEL "@preset/deepseek-cheap"
+setx ANTHROPIC_DEFAULT_OPUS_MODEL "@preset/deepseek-cheap"
+setx ANTHROPIC_DEFAULT_SONNET_MODEL "@preset/deepseek-cheap"
+setx ANTHROPIC_DEFAULT_HAIKU_MODEL "@preset/deepseek-cheap"
+setx CLAUDE_CODE_SUBAGENT_MODEL "@preset/deepseek-cheap"
 setx CLAUDE_CODE_EFFORT_LEVEL "max"
 setx CLAUDE_CODE_AUTO_COMPACT_WINDOW "786432"
 ```
+
+> ⚠️ **Не убирай `ANTHROPIC_MODEL`.** Без него Claude Code шлёт свой дефолт
+> `claude-opus-4-1-20250805`, а OpenRouter мапит это имя на **настоящий
+> Anthropic Opus 4.1** по list-цене. Проверено живым запросом:
+> `claude-opus-4-1-20250805` → `anthropic/claude-opus-4.1` (Amazon Bedrock).
+> Один ход с 100k контекста при этом стоит **$0.079** вместо **$0.001** на
+> DeepSeek — разница ×80, а за день с 400 ходами это $32 вместо $0.40.
+> Проверка одной командой: `powershell -ExecutionPolicy Bypass -File scripts\check-claude-model.ps1`
 
 **Вариант B — прямой API DeepSeek (off-peak вдвое дешевле пика, Web Search бесплатен):**
 ```cmd
@@ -159,9 +167,15 @@ setx CLAUDE_CODE_AUTO_COMPACT_WINDOW "786432"
 
 Детали, которые экономят деньги:
 - `CLAUDE_CODE_AUTO_COMPACT_WINDOW=786432` — автосжатие на 768K, чтобы не упереться в лимит.
+- `ANTHROPIC_MODEL` и все `ANTHROPIC_DEFAULT_*_MODEL` задаём **явно и одинаково** —
+  иначе клиент возьмёт свою модель по умолчанию.
+- В варианте A (OpenRouter) имя `claude-opus*` мапится на **настоящий Anthropic
+  Opus по list-цене** ($4–$5 ввод / $20–$25 вывод за 1M). Это и есть причина
+  неожиданных списаний: 21.11.2026 один день работы обошёлся в **$2.99**
+  вместо $0.12. Ловится скриптом `scripts/check-claude-model.ps1`.
 - В варианте B эндпоинт мапит имена Claude: `claude-opus*` → `deepseek-v4-pro`,
-  `claude-sonnet*`/`claude-haiku*` → `deepseek-flash`. **Поэтому `ANTHROPIC_MODEL`
-  задавай явно** — иначе всё уедет в pro (вдвое дороже).
+  `claude-sonnet*`/`claude-haiku*` → `deepseek-flash`. Тоже задавай `ANTHROPIC_MODEL`
+  явно — иначе всё уедет в pro (вдвое дороже).
 - В варианте B модель с `[1m]` даёт полный контекст 1M; субагенты — без суффикса.
 
 ```cmd
@@ -366,6 +380,7 @@ Anthropic будет использоваться только в веб-инт�
 | Модель не в каталоге | опечатка в id | `deepseek/deepseek-v4.1-flash-1017` |
 | Ответ приходит «пакетом» | попал в batch-эндпоинт | batch имеет отдельный id `model:batch`, в обычном пуле его нет |
 | Всё валится в `deepseek-v4-pro` | Anthropic-эндпоинт мапит `claude-opus*` | задай `ANTHROPIC_MODEL` явно |
+| **Счёт в разы выше ожидаемого, а модель в логах — Opus** | **на OpenRouter `claude-opus*` → настоящий Anthropic Opus по list-цене** | задай `ANTHROPIC_MODEL=@preset/deepseek-cheap` (+ все `ANTHROPIC_DEFAULT_*_MODEL`); проверь `scripts\check-claude-model.ps1` |
 | Счёт выше ожидаемого | работаешь в peak-окне | сдвинь тяжёлые сессии на вечер/выходные — вдвое дешевле |
 | Кэш = 0% | префикс не повторяется | проверь `cached_tokens` в выводе `verify-model.ps1` |
 | Контекст обрезается на 128K | не та модель | `deepseek-flash[1m]` для полного 1M |
