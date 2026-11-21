@@ -5,15 +5,19 @@
     "",
     "  roo-cline.autoImportSettingsPath — импорт профиля провайдера в Roo/Kilo",
     "",
-    "Остальное настраивается переменными окружения (configs/claude-code.env):",
+    "ОСНОВНОЕ (Cline / Kilo / OpenCode) настраивается через UI и конфиги:",
+    "  configs/cline-provider.json      — профиль для Cline (через пресет)",
+    "  configs/kilo-code-settings.json  — то же для Kilo/Roo (импорт)",
+    "  configs/opencode.json            — OpenCode (пин провайдера напрямую)",
+    "",
+    "Claude Code (запасной маршрут) — переменными окружения, configs/claude-code.env:",
     "  ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_MODEL",
     "",
     "Расширения (все есть на Marketplace):",
-    "  anthropic.claude-code              — официальный Claude Code, работает на DeepSeek",
+    "  saoudrizwan.claude-dev           — Cline, основной агент в редакторе",
+    "  anthropic.claude-code            — официальный Claude Code (запасной)",
     "  ddcode-gui.deepseek-chat-vscode    — три движка в одном чате (Claude/Codex/Harness)",
-    "  maskyh.claude-code-integration     — быстрый запуск Claude Code с DeepSeek",
-    "  saoudrizwan.claude-dev             — Cline, агент в редакторе (OpenAI Compatible)"
+    "  maskyh.claude-code-integration     — быстрый запуск Claude Code с DeepSeek"
   ],
-
   "roo-cline.autoImportSettingsPath": "C:/Users/REPLACE_ME/vscode-deepseek/configs/kilo-code-settings.json"
 }

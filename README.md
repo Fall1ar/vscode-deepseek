@@ -197,13 +197,150 @@ setx DEEPSEEK_API_KEY "sk-..."
 
 ---
 
-## Маршрут 1 — Claude Code на DeepSeek (основной)
+## Маршрут 1 — Cline / Kilo Code (основной агент в редакторе)
+
+В Cline есть **встроенный провайдер OpenRouter** — выбирай его, а не «OpenAI
+Compatible» с ручным base URL. Так появляется селектор Reasoning Effort.
+
+**Через UI (Cline → ⚙️ → Providers → OpenRouter):**
+
+| Поле | Значение |
+|---|---|
+| OpenRouter API Key | твой ключ (`vscode-cline`) |
+| Model | `@preset/deepseek-cheap` |
+| Reasoning Effort | `medium` |
+| Context Window | `262144` |
+
+> Model `@preset/deepseek-cheap` есть в каталоге OpenRouter (`/api/v1/models`
+> отдаёт его последним элементом), поэтому он выбирается прямо в пикере.
+
+**Через JSON-профиль** (`configs/cline-provider.json`, `configs/kilo-code-settings.json`):
+
+| Поле | Значение |
+|---|---|
+| apiProvider | `openai` |
+| openAiBaseUrl | `https://openrouter.ai/api/v1` |
+| openAiModelId | `@preset/deepseek-cheap` |
+| contextWindow | `262144` |
+| maxTokens | `32768` |
+| supportsPromptCache | `true` |
+
+Импорт в Roo/Kilo — `"roo-cline.autoImportSettingsPath"` в `settings.json`.
+
+### ⚠️ Три настройки, которые экономят деньги
+
+1. **Модель — только пресет.** Cline и Kilo **не передают** `provider` в запрос,
+   поэтому дефолтная маршрутизация уводит на Wafer (ввод $0.036/M, вывод
+   $0.50/M) — в 5 раз дороже Sail Research. Через пресет провайдер зафиксирован.
+   У OpenCode `provider.order` передаётся напрямую — там пин ставится сам.
+2. **Reasoning Effort = medium.** DeepSeek на `max` пишет ~12.5k reasoning-токенов
+   на запрос, на `medium` — в разы меньше. `none` ещё дешевле, но на сложных
+   задачах качество падает.
+3. **Context Window = 262144, не 524288.** Свежий ввод стоит $0.04/M против
+   $0.007/M за кэш, поэтому раздутый контекст напрямую бьёт по кошельку.
+
+```cmd
+code --install-extension saoudrizwan.claude-dev
+```
+
+---
+
+## Маршрут 2 — OpenCode (агент в терминале)
+
+У OpenCode **нативный провайдер OpenRouter**, и — в отличие от Cline — он умеет
+передавать `provider` прямо в запросе. Поэтому здесь можно поставить **жёсткий
+пин провайдера** без пресета:
+
+```jsonc
+// opencode.json — в корне проекта или %USERPROFILE%/.config/opencode/opencode.json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openrouter/deepseek-flash-sail",
+  "provider": {
+    "openrouter": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "OpenRouter",
+      "options": {
+        "baseURL": "https://openrouter.ai/api/v1",
+        "apiKey": "{env:OPENROUTER_API_KEY}"
+      },
+      "models": {
+        "deepseek-flash-sail": {
+          "name": "DeepSeek V4.1 Flash — Sail Research",
+          "options": { "provider": { "order": ["sail-research"], "allow_fallbacks": false } },
+          "limit": { "context": 262144, "output": 32768 }
+        }
+      }
+    }
+  }
+}
+```
+
+Готовые файлы: `configs/opencode.json` (новая схема `providers`/`package`) и
+`configs/opencode-v1.json` (старая `provider`/`npm`). Использовать **один** из них.
+
+Ключ — переменная `OPENROUTER_API_KEY`, в TUI: `/connect` → OpenRouter.
+
+> Почему `allow_fallbacks: false`: цена становится детерминированной, фолбэк на
+> дорогого провайдера невозможен. Проверено живым запросом — отвечает Sail Research.
+## Маршрут 3 — Codex CLI
+
+`configs/codex-config.toml` → `%USERPROFILE%\.codex\config.toml`:
+
+```toml
+model = "deepseek/deepseek-v4.1-flash-1017"
+model_provider = "openrouter"
+model_context_window = 524288
+preferred_auth_method = "apikey"
+requires_openai_auth = false
+
+[model_providers.openrouter]
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+env_key = "OPENROUTER_API_KEY"
+wire_api = "chat"
+```
+
+Ключа в файле нет — он читается из `OPENROUTER_API_KEY`.
+`wire_api = "chat"`: у DeepSeek есть и Responses API, но с ним Codex спотыкается
+о несовпадение полей; Chat Completions надёжнее.
+
+---
+
+## Маршрут 4 — Continue и Aider
+
+| Инструмент | Что сделать |
+|---|---|
+| **Continue** | `configs/continue-config.yaml` → `%USERPROFILE%\.continue\config.yaml`; ключ в `%USERPROFILE%\.continue\.env` как `OPENROUTER_API_KEY=...` |
+| **Aider** | `configs/aider.conf.yml` → `%USERPROFILE%\.aider.conf.yml`; ключ через `setx OPENROUTER_API_KEY "..."` |
+
+---
+
+## Маршрут 5 — расширения VS Code
+
+| Расширение | Что даёт |
+|---|---|
+| `anthropic.claude-code` | официальный Claude Code в VS Code; на DeepSeek — через переменные выше |
+| `ddcode-gui.deepseek-chat-vscode` | три движка в одном чате (Claude Agent SDK + Codex SDK + **DeepSeek Harness**), MCP, встроенный терминал, sandbox |
+| `maskzh.claude-code-integration` | быстрый запуск Claude Code с пресетом DeepSeek прямо из заголовка редактора |
+| `saoudrizwan.claude-dev` | Cline — агент с правками в diff |
+
+---
+
+## Маршрут 6 — Claude Code (запасной вариант)
+
+> Основные агенты теперь — **Cline / Kilo Code** (в редакторе) и **OpenCode**
+> (в терминале). Этот маршрут оставлен, если захочешь вернуться.
 
 DeepSeek отдаёт **Anthropic-совместимый API**, поэтому официальный Claude Code и его
 VS Code-расширение работают на DeepSeek нативно. OpenRouter тоже даёт
 Anthropic-эндпоинт (`https://openrouter.ai/api/v1/messages`).
 
 Готовый файл с обоими вариантами: `configs/claude-code.env`.
+
+⚠️ Здесь `ANTHROPIC_MODEL` обязателен: без него Claude Code шлёт свой дефолт
+`claude-opus-4-1-20250805`, который OpenRouter мапит на настоящий Anthropic Opus 4.1
+на Bedrock — проверено, $0.00237 даже за 50 токенов вывода.
 
 **Вариант A — через OpenRouter (дешевле):**
 ```cmd
@@ -271,73 +408,6 @@ setx CLAUDE_CODE_AUTO_COMPACT_WINDOW "786432"
 npm install -g @anthropic-ai/claude-code
 code --install-extension anthropic.claude-code
 ```
-
----
-
-## Маршрут 2 — агент в редакторе (Cline / Kilo Code)
-
-| Поле | Значение |
-|---|---|
-| API Provider | `OpenAI Compatible` |
-| Base URL | `https://openrouter.ai/api/v1` |
-| API Key | твой OpenRouter-ключ |
-| Model ID | `deepseek/deepseek-v4.1-flash-1017` |
-| Context Window Size | `524288` |
-| Max Output Tokens | `65536` |
-| Supports Images | `true` |
-| Supports Prompt Cache | `true` |
-
-Готовые файлы: `configs/cline-provider.json` (три профиля: openrouter, openrouter+`:floor`,
-direct) и `configs/kilo-code-settings.json`. Импорт в Roo/Kilo — через
-`"roo-cline.autoImportSettingsPath"` в `settings.json`.
-
-```cmd
-code --install-extension saoudrizwan.claude-dev
-```
-
----
-
-## Маршрут 3 — Codex CLI
-
-`configs/codex-config.toml` → `%USERPROFILE%\.codex\config.toml`:
-
-```toml
-model = "deepseek/deepseek-v4.1-flash-1017"
-model_provider = "openrouter"
-model_context_window = 524288
-preferred_auth_method = "apikey"
-requires_openai_auth = false
-
-[model_providers.openrouter]
-name = "OpenRouter"
-base_url = "https://openrouter.ai/api/v1"
-env_key = "OPENROUTER_API_KEY"
-wire_api = "chat"
-```
-
-Ключа в файле нет — он читается из `OPENROUTER_API_KEY`.
-`wire_api = "chat"`: у DeepSeek есть и Responses API, но с ним Codex спотыкается
-о несовпадение полей; Chat Completions надёжнее.
-
----
-
-## Маршрут 4 — Continue и Aider
-
-| Инструмент | Что сделать |
-|---|---|
-| **Continue** | `configs/continue-config.yaml` → `%USERPROFILE%\.continue\config.yaml`; ключ в `%USERPROFILE%\.continue\.env` как `OPENROUTER_API_KEY=...` |
-| **Aider** | `configs/aider.conf.yml` → `%USERPROFILE%\.aider.conf.yml`; ключ через `setx OPENROUTER_API_KEY "..."` |
-
----
-
-## Маршрут 5 — расширения VS Code
-
-| Расширение | Что даёт |
-|---|---|
-| `anthropic.claude-code` | официальный Claude Code в VS Code; на DeepSeek — через переменные выше |
-| `ddcode-gui.deepseek-chat-vscode` | три движка в одном чате (Claude Agent SDK + Codex SDK + **DeepSeek Harness**), MCP, встроенный терминал, sandbox |
-| `maskzh.claude-code-integration` | быстрый запуск Claude Code с пресетом DeepSeek прямо из заголовка редактора |
-| `saoudrizwan.claude-dev` | Cline — агент с правками в diff |
 
 ---
 

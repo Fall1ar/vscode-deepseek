@@ -1,0 +1,77 @@
+{
+  "_comment": [
+    "OpenCode — агент в терминале, нативный провайдер OpenRouter.",
+    "",
+    "Куда положить:",
+    "  проект    — <корень проекта>/opencode.json",
+    "  глобально — %USERPROFILE%/.config/opencode/opencode.json (или ~/.config/opencode/opencode.json)",
+    "  формат JSONC допускается (можно добавлять комментарии //).",
+    "",
+    "Ключ: переменная окружения OPENROUTER_API_KEY (TUI: команда /connect -> OpenRouter).",
+    "Или прямо здесь: \"options\": { \"apiKey\": \"{env:OPENROUTER_API_KEY}\" }.",
+    "",
+    "МОДЕЛЬ: ключ в models — это id в пикере OpenCode, а modelID — что уходит провайдеру.",
+    "  deepseek-flash-sail  — основной: явный modelID + provider.order с жёстким пином.",
+    "  deepseek-cheap-preset — запасной: через пресет @preset/deepseek-cheap.",
+    "",
+    "ВАЖНО: options.provider.order работает в OpenCode напрямую (в отличие от Cline,",
+    "который provider не передаёт). Поэтому здесь можно жёстко зафиксировать",
+    "sail-research: allow_fallbacks=false. Цена детерминирована, фолбэк на дорогого",
+    "провайдера невозможен. Проверено живым запросом 21.11.2026.",
+    "",
+    "Лимит контекста 262144 (256K), а не 1M: свежий ввод стоит $0.04/M против",
+    "$0.007/M за кэш, поэтому большой контекст напрямую бьёт по кошельку.",
+    "",
+    "ВАРИАНТ ДЛЯ СТАРОЙ СХЕМЫ opencode (provider + npm вместо providers + package)",
+    "лежит рядом: configs/opencode-v1.json"
+  ],
+
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openrouter/deepseek-flash-sail",
+
+  "providers": {
+    "openrouter": {
+      "name": "OpenRouter",
+      "env": ["OPENROUTER_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://openrouter.ai/api/v1"
+      },
+      "models": {
+        "deepseek-flash-sail": {
+          "name": "DeepSeek V4.1 Flash — Sail Research (жёсткий пин)",
+          "modelID": "deepseek/deepseek-v4.1-flash-1017",
+          "options": {
+            "provider": {
+              "order": ["sail-research"],
+              "allow_fallbacks": false
+            }
+          },
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          }
+        },
+
+        "deepseek-cheap-preset": {
+          "name": "DeepSeek V4.1 Flash — пресет @preset/deepseek-cheap",
+          "modelID": "@preset/deepseek-cheap",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          }
+        }
+      }
+    }
+  }
+}

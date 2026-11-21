@@ -1,0 +1,57 @@
+{
+  "_comment": [
+    "OpenCode — СТАРАЯ схема конфига (provider + npm + options), если новая не подошла.",
+    "Использовать ОДИН из двух файлов: opencode.json (новая схема) или этот.",
+    "",
+    "Отличия старой схемы:",
+    "  \"provider\" вместо \"providers\"",
+    "  \"npm\": \"@ai-sdk/openai-compatible\" вместо \"package\"",
+    "  \"options.baseURL\" вместо \"settings.baseURL\"",
+    "  model-опции внутри options, рядом с провайдерными опциями.",
+    "",
+    "Куда положить: <корень проекта>/opencode.json",
+    "Ключ: OPENROUTER_API_KEY (/connect -> OpenRouter) или options.apiKey = \"{env:OPENROUTER_API_KEY}\"",
+    "",
+    "Проверено живым запросом 21.11.2026: options.provider.order с order=[sail-research]",
+    "и allow_fallbacks=false -> отвечает Sail Research, function calling работает."
+  ],
+
+  "$schema": "https://opencode.ai/config.json",
+  "model": "openrouter/deepseek-flash-sail",
+
+  "provider": {
+    "openrouter": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "OpenRouter",
+      "options": {
+        "baseURL": "https://openrouter.ai/api/v1",
+        "apiKey": "{env:OPENROUTER_API_KEY}"
+      },
+      "models": {
+        "deepseek-flash-sail": {
+          "name": "DeepSeek V4.1 Flash — Sail Research (жёсткий пин)",
+          "options": {
+            "provider": {
+              "order": ["sail-research"],
+              "allow_fallbacks": false
+            }
+          },
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "deepseek-cheap-preset": {
+          "name": "DeepSeek V4.1 Flash — пресет @preset/deepseek-cheap",
+          "options": {
+            "modelID": "@preset/deepseek-cheap"
+          },
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        }
+      }
+    }
+  }
+}

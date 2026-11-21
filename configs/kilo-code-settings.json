@@ -5,9 +5,15 @@
     "Или в settings.json проекта: \"roo-cline.autoImportSettingsPath\" -> путь к этому файлу.",
     "Model = @preset/deepseek-cheap — OpenRouter-пресет с зафиксированным провайдером",
     "sail-research и моделью deepseek/deepseek-v4.1-flash-1017.",
-    "Создать пресет: openrouter.ai/settings/presets/new (или management-ключом)."
+    "",
+    "ВАЖНО: Kilo/Roo не передают provider -> единственный способ зафиксировать",
+    "провайдера из этих клиентов — пресет. 21.11.2026 пресет был переведён на particle-ai",
+    "(дешёвый ввод $0.03/M, но вывод $0.275/M) — день обошёлся в $2.99 вместо $0.12.",
+    "",
+    "Контекст 262144 (256K): свежий ввод $0.04/M против $0.007/M за кэш.",
+    "Reasoning Effort в UI (Providers -> OpenRouter) поставь medium.",
+    "Проверить маршрут: scripts\\check-route.ps1"
   ],
-
   "providerProfiles": {
     "currentApiConfigName": "deepseek-preset",
     "apiConfigs": {
@@ -17,8 +23,8 @@
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
         "openAiModelId": "@preset/deepseek-cheap",
         "openAiCustomModelInfo": {
-          "contextWindow": 524288,
-          "maxTokens": 65536,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
           "supportsImages": true,
           "supportsPromptCache": true
         }

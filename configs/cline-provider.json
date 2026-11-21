@@ -7,6 +7,10 @@
     "deepseek/deepseek-v4.1-flash-1017. Создаётся один раз на openrouter.ai/settings/presets",
     "или management-ключом: POST /api/v1/presets/deepseek-cheap/chat/completions.",
     "",
+    "ВАЖНО: Cline и Kile НЕ передают provider в запрос — поэтому единственный способ",
+    "зафиксировать провайдера из этих клиентов — пресет или model id без роутинга.",
+    "OpenCode умеет передавать provider.order напрямую (см. configs/opencode.json).",
+    "",
     "ПОЧЕМУ НЕ дефолт и НЕ :floor — проверено на живых запросах 18.11.2026:",
     "  дефолт и :floor сортируют провайдеров ПО ЦЕНЕ ВВОДА и выбирают Wafer",
     "  (ввод $0.036/M, но вывод $0.50/M). На реальном запросе с 400 output-токенов",
@@ -14,9 +18,24 @@
     "  Плюс кэш локален для провайдера: если провайдер меняется между запросами,",
     "  кэш промахивается и весь ввод оплачивается по полной цене.",
     "",
+    "ИНЦИДЕНТ 21.11.2026: пресет был переведён на particle-ai (дешёвый ВВОД $0.03/M,",
+    "но вывод $0.275/M) — день обошёлся в $2.99 вместо $0.12. Смотри README.",
+    "",
+    "КОНТЕКСТ 262144, а не 524288: свежий ввод стоит $0.04/M против $0.007/M за кэш.",
+    "Большое окно контекста = много свежего ввода = дорого.",
+    "",
+    "REASONING EFFORT: в Cline (Providers -> OpenRouter) есть селектор Reasoning Effort",
+    "со значениями none/low/medium/high/xhigh. Для кодинга ставь medium:",
+    "  effort=none  — reasoning выключен, дешевле всего, но хуже на сложных задачах",
+    "  effort=medium — баланс (рекомендация)",
+    "  effort=max/high — дорого: DeepSeek пишет ~12.5k reasoning-токенов на запрос",
+    "",
     "Запасные профили:",
-    "  deepseek-openrouter — обычный model id без пресета (маршрутизация дефолтная)",
-    "  deepseek-direct     — официальный API DeepSeek напрямую (api.deepseek.com/v1)"
+    "  deepseek-openrouter — обычный model id без пресета. ВНИМАНИЕ: Cline не передаёт",
+    "    provider, поэтому маршрутизация дефолтная -> Wafer -> в разы дороже.",
+    "    Только если пресет по какой-то причине не работает.",
+    "  deepseek-direct     — официальный API DeepSeek напрямую (api.deepseek.com/v1)",
+    "    off-peak вдвое дешевле пика, Web Search бесплатен."
   ],
 
   "providerProfiles": {
@@ -28,21 +47,22 @@
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
         "openAiModelId": "@preset/deepseek-cheap",
         "openAiCustomModelInfo": {
-          "contextWindow": 524288,
-          "maxTokens": 65536,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
           "supportsImages": true,
           "supportsPromptCache": true
         }
       },
 
       "deepseek-openrouter": {
+        "_warning": "Без пресета Cline не передаёт provider -> дефолтная маршрутизация -> Wafer. Дороже в 5 раз.",
         "apiProvider": "openai",
         "openAiBaseUrl": "https://openrouter.ai/api/v1",
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_OPENROUTER",
         "openAiModelId": "deepseek/deepseek-v4.1-flash-1017",
         "openAiCustomModelInfo": {
-          "contextWindow": 524288,
-          "maxTokens": 65536,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
           "supportsImages": true,
           "supportsPromptCache": true
         }
@@ -54,8 +74,8 @@
         "openAiApiKey": "ВСТАВЬ_КЛЮЧ_DEEPSEEK",
         "openAiModelId": "deepseek-flash",
         "openAiCustomModelInfo": {
-          "contextWindow": 524288,
-          "maxTokens": 65536,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
           "supportsImages": true,
           "supportsPromptCache": true
         }
