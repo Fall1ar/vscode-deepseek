@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 # Проверка окружения для работы с DeepSeek в VS Code.
 #   powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1
 

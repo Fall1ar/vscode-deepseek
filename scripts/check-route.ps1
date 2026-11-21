@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 # Проверка маршрута: кто реально отвечает и сколько это стоит.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\check-route.ps1
@@ -16,6 +16,8 @@ param(
     [string]$ExpectProvider = 'Sail Research',
     [int]$RequestsPerDay = 500,
     [int]$CtxTokens = 100000,
+    [double]$CachePct = 0.5,
+    [int]$OutputTokens = 4000,
     [int]$DaysPerMonth = 30
 )
 
@@ -92,11 +94,22 @@ if ($cost -gt 0) {
 }
 
 # --- 3. Прогноз месяца ------------------------------------------------------
-Section "3. Прогноз месяца (" + $RequestsPerDay + " запросов/день, " + $CtxTokens + " ток контекста)"
+Section ("3. Прогноз месяца (" + $RequestsPerDay + " запросов/день, " + $CtxTokens + " ток контекста)")
 
-$perReq = $cost / 200 * 1000   # стоимость на 1000 output-токенов
-$day = $perReq / 1000 * $RequestsPerDay
-Ok ("≈ $" + [math]::Round($day, 2) + "/день   ≈ $" + [math]::Round($day * $DaysPerMonth, 2) + "/мес (без учёта ввода и кэша)")
+# Тарифы Sail Research (в пресете стоит жёсткий пин на него)
+$inRate = 0.040; $cacheRate = 0.007; $outRate = 0.100
+
+$fresh  = $CtxTokens * (1 - $CachePct)
+$cached = $CtxTokens * $CachePct
+$perReq = ($fresh * $inRate + $cached * $cacheRate + $OutputTokens * $outRate) / 1e6
+$day    = $perReq * $RequestsPerDay
+
+Ok ("запрос: " + $CtxTokens + " ток контекста, кэш " + [int]($CachePct * 100) + "%, вывод " + $OutputTokens + " -> $" + [math]::Round($perReq, 5))
+Ok ("≈ $" + [math]::Round($day, 2) + "/день   ≈ $" + [math]::Round($day * $DaysPerMonth, 0) + "/мес")
+if ($cost -gt 0) {
+    Ok ("факт только что: $" + [math]::Round($cost, 8) + " за " + $outTok + " output-токенов БЕЗ контекста")
+}
+Ok ("тарифы Sail: in `$0.040/M, cache `$0.007/M, out `$0.100/M")
 
 # --- 4. Баланс ---------------------------------------------------------------
 Section "4. Баланс и лимиты"
@@ -120,7 +133,7 @@ try {
     $bal = [double]$c.data.total_credits - [double]$c.data.total_usage
     Ok ("баланс аккаунта: $" + [math]::Round($bal, 4))
     if ($bal -lt $day * 3) {
-        Warn ("баланс меньше 3 дней работы — пополни (минимум $5 за транзакцию, +5.5% за карту). Иначе 402.")
+        Warn ("баланс меньше 3 дней работы — пополни (минимум `$5 за транзакцию, +5.5% за карту). Иначе 402.")
     }
 } catch {
     Warn ("не удалось прочитать баланс: " + $_.Exception.Message)

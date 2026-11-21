@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 # Состояние OpenRouter: кредиты, расход по ключу, лимиты, бюджеты
 # и живые цены по провайдерам для выбранной модели.
 #
@@ -10,7 +10,7 @@
 
 param(
     [string]$Key = $env:OPENROUTER_API_KEY,
-    [string]$Model = "minimax/minimax-m3.1-flash"
+    [string]$Model = "deepseek/deepseek-v4.1-flash-1017"
 )
 
 $ErrorActionPreference = 'Continue'
