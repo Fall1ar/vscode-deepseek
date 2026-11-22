@@ -45,9 +45,14 @@
           "options": {
             "provider": {
               "order": [
-                "sail-research"
+                "sail-research",
+                "deepinfra",
+                "ambient"
               ],
-              "allow_fallbacks": false
+              "allow_fallbacks": true,
+              "max_price": {
+                "output": 0.25
+              }
             }
           },
           "limit": {
