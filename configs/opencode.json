@@ -23,16 +23,30 @@
     "$0.007/M за кэш, поэтому большой контекст напрямую бьёт по кошельку.",
     "",
     "ВАРИАНТ ДЛЯ СТАРОЙ СХЕМЫ opencode (provider + npm вместо providers + package)",
-    "лежит рядом: configs/opencode-v1.json"
+    "лежит рядом: configs/opencode-v1.json",
+    "",
+    "ВАЖНО (21.11.2026): почему именно такой provider.",
+    "  1. order = [sail-research, deepinfra, ambient] — все три дешёвые ПО ВЫВОДУ",
+    "     ($0.10 / $0.235 / $0.25 за M). Sail Research первый, остальные — фолбэк.",
+    "  2. allow_fallbacks = true — жёсткий пин (false) роняет всё сразу, если",
+    "     провайдер не подходит: 21.11.2026 жёсткий пин + картинка от клиента дали",
+    "     'No endpoints found ... Filter by Image Support removed sail-research'.",
+    "  3. max_price.output = 0.25 — отсекает дорогих фолбэков (particle-ai $0.275,",
+    "     pearl $0.30, streamlake $0.30, wafer $0.50). max_price работает здесь,",
+    "     т.к. OpenCode передаёт provider в теле запроса (в пресете OpenRouter его",
+    "     сбрасывает — проверено).",
+    "  4. capabilities: input/output = только text. DeepSeek V4.1 Flash не умеет",
+    "     отдавать картинки, и OpenRouter отсекает ВСЕ провайдеры, если клиент",
+    "     просит output-модальность image."
   ],
-
   "$schema": "https://opencode.ai/config.json",
   "model": "openrouter/deepseek-flash-sail",
-
   "providers": {
     "openrouter": {
       "name": "OpenRouter",
-      "env": ["OPENROUTER_API_KEY"],
+      "env": [
+        "OPENROUTER_API_KEY"
+      ],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "https://openrouter.ai/api/v1"
@@ -43,7 +57,9 @@
           "modelID": "deepseek/deepseek-v4.1-flash-1017",
           "options": {
             "provider": {
-              "order": ["sail-research"],
+              "order": [
+                "sail-research"
+              ],
               "allow_fallbacks": false
             }
           },
@@ -53,11 +69,14 @@
           },
           "capabilities": {
             "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
-
         "deepseek-cheap-preset": {
           "name": "DeepSeek V4.1 Flash — пресет @preset/deepseek-cheap",
           "modelID": "@preset/deepseek-cheap",
@@ -67,8 +86,25 @@
           },
           "capabilities": {
             "tools": true,
-            "input": ["text", "image"],
-            "output": ["text"]
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "options": {
+            "provider": {
+              "order": [
+                "sail-research",
+                "deepinfra",
+                "ambient"
+              ],
+              "allow_fallbacks": true,
+              "max_price": {
+                "output": 0.25
+              }
+            }
           }
         }
       }

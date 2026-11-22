@@ -238,6 +238,11 @@ Compatible» с ручным base URL. Так появляется селект�
    задачах качество падает.
 3. **Context Window = 262144, не 524288.** Свежий ввод стоит $0.04/M против
    $0.007/M за кэш, поэтому раздутый контекст напрямую бьёт по кошельку.
+4. **Supports Images = false.** Иначе клиент просит у модели output-картинку, а
+   DeepSeek V4.1 Flash не умеет отдавать изображения **ни у одного провайдера** —
+   OpenRouter отвечает `No endpoints found ... Filter by Image Support removed
+   sail-research/...` и запрос падает целиком. Входные картинки (скриншот) работают,
+   но только через провайдеров с image-input (DeepInfra, не Sail) — дороже.
 
 ```cmd
 code --install-extension saoudrizwan.claude-dev
@@ -281,8 +286,31 @@ code --install-extension saoudrizwan.claude-dev
 
 Ключ — переменная `OPENROUTER_API_KEY`, в TUI: `/connect` → OpenRouter.
 
-> Почему `allow_fallbacks: false`: цена становится детерминированной, фолбэк на
-> дорогого провайдера невозможен. Проверено живым запросом — отвечает Sail Research.
+### Маршрутизация в OpenCode: список дешёвых, а не один жёсткий пин
+
+```jsonc
+"provider": {
+  "order": ["sail-research", "deepinfra", "ambient"],  // все три дешёвые ПО ВЫВОДУ
+  "allow_fallbacks": true,                              // не роняем запрос, если первый не подошёл
+  "max_price": { "output": 0.25 }                       // отсекаем дорогих фолбэков
+}
+```
+
+| Провайдер | Вывод за 1M | Роль |
+|---|---|---|
+| Sail Research | $0.10 | основной |
+| DeepInfra | $0.235 | фолбэк |
+| Ambient | $0.25 | фолбэк |
+| ~~particle-ai~~ | $0.275 | отсечён max_price |
+| ~~wafer~~ | $0.50 | отсечён max_price |
+
+Проверено живыми запросами: текст → Sail Research ($0.0000052), запрос с
+картинкой → автоматический фолбэк на DeepInfra ($0.000036), ошибок нет.
+
+> ⚠️ **Жёсткий пин (`allow_fallbacks: false`) — хрупкий.** 21.11.2026 он дал
+> `No endpoints found`: клиент запросил output-картинку → sail-research отсечён
+> по Image Support → с отключённым фолбэком не осталось ни одного провайдера.
+> Мягкий пин + `max_price` даёт и устойчивость, и защиту от дорогих маршрутов.
 ## Маршрут 3 — Codex CLI
 
 `configs/codex-config.toml` → `%USERPROFILE%\.codex\config.toml`:
@@ -563,6 +591,8 @@ Anthropic будет использоваться только в веб-инт�
 | Кэш = 0% | префикс не повторяется | проверь `cached_tokens` в выводе `verify-model.ps1` |
 | Контекст обрезается на 128K | не та модель | `deepseek-flash[1m]` для полного 1M |
 | `400` на `reasoning_effort` | неверное значение | допустимы `none`, `low`, `high`, `max` |
+| `No endpoints found ... Filter by Image Support removed sail-research` | клиент просит output-модальность `image`, а модель её не умеет | `Supports Images = false` в клиенте; в OpenCode — `capabilities.output = ["text"]` |
+| `No endpoints found ... Filter by Fallback removed ...` | `allow_fallbacks: false` + несовместимый провайдер → не осталось ни одного | мягкий пин: `allow_fallbacks: true` + `max_price` по выводу |
 | `ParserError` в `.ps1`, кракозябры вместо кириллицы | нет UTF-8 BOM → Windows PowerShell 5.1 читает файл как ANSI | все `.ps1` в репо с BOM; сохраняй правки как **UTF-8 with BOM** |
 | В выводе скрипта пропало `$5` / `$0.04` | в PowerShell `$5` — это переменная | экранируй: `` `$5 `` |
 | В Cline пустые ответы | не выставлен Context Window Size | 524288 и `supportsPromptCache: true` |

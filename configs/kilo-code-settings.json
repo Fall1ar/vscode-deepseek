@@ -12,7 +12,15 @@
     "",
     "Контекст 262144 (256K): свежий ввод $0.04/M против $0.007/M за кэш.",
     "Reasoning Effort в UI (Providers -> OpenRouter) поставь medium.",
-    "Проверить маршрут: scripts\\check-route.ps1"
+    "Проверить маршрут: scripts\\check-route.ps1",
+    "",
+    "⚠️ supportsImages = false — ОБЯЗАТЕЛЬНО. Иначе клиент шлёт в запрос",
+    "output-модальности ['text','image'], а DeepSeek V4.1 Flash не умеет отдавать",
+    "картинки НИ У ОДНОГО провайдера -> OpenRouter отвечает ошибкой:",
+    "  No endpoints found ... Filter by Image Support removed sail-research/...",
+    "Входные картинки (скриншот в запросе) работают, но только через провайдеров",
+    "с image-input (DeepInfra, не Sail) -> дороже и кэш хуже.",
+    "Если нужен скриншот — прикладывай как файл в чат агента, а не как картинку в API."
   ],
   "providerProfiles": {
     "currentApiConfigName": "deepseek-preset",
@@ -25,7 +33,7 @@
         "openAiCustomModelInfo": {
           "contextWindow": 262144,
           "maxTokens": 32768,
-          "supportsImages": true,
+          "supportsImages": false,
           "supportsPromptCache": true
         }
       }

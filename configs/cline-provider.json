@@ -24,7 +24,6 @@
     "КОНТЕКСТ 262144, а не 524288: свежий ввод стоит $0.04/M против $0.007/M за кэш.",
     "Большое окно контекста = много свежего ввода = дорого.",
     "",
-    "REASONING EFFORT: в Cline (Providers -> OpenRouter) есть селектор Reasoning Effort",
     "со значениями none/low/medium/high/xhigh. Для кодинга ставь medium:",
     "  effort=none  — reasoning выключен, дешевле всего, но хуже на сложных задачах",
     "  effort=medium — баланс (рекомендация)",
@@ -35,9 +34,16 @@
     "    provider, поэтому маршрутизация дефолтная -> Wafer -> в разы дороже.",
     "    Только если пресет по какой-то причине не работает.",
     "  deepseek-direct     — официальный API DeepSeek напрямую (api.deepseek.com/v1)",
-    "    off-peak вдвое дешевле пика, Web Search бесплатен."
+    "    off-peak вдвое дешевле пика, Web Search бесплатен.",
+    "",
+    "⚠️ supportsImages = false — ОБЯЗАТЕЛЬНО. Иначе клиент шлёт в запрос",
+    "output-модальности ['text','image'], а DeepSeek V4.1 Flash не умеет отдавать",
+    "картинки НИ У ОДНОГО провайдера -> OpenRouter отвечает ошибкой:",
+    "  No endpoints found ... Filter by Image Support removed sail-research/...",
+    "Входные картинки (скриншот в запросе) работают, но только через провайдеров",
+    "с image-input (DeepInfra, не Sail) -> дороже и кэш хуже.",
+    "Если нужен скриншот — прикладывай как файл в чат агента, а не как картинку в API."
   ],
-
   "providerProfiles": {
     "currentApiConfigName": "deepseek-preset",
     "apiConfigs": {
@@ -49,11 +55,10 @@
         "openAiCustomModelInfo": {
           "contextWindow": 262144,
           "maxTokens": 32768,
-          "supportsImages": true,
+          "supportsImages": false,
           "supportsPromptCache": true
         }
       },
-
       "deepseek-openrouter": {
         "_warning": "Без пресета Cline не передаёт provider -> дефолтная маршрутизация -> Wafer. Дороже в 5 раз.",
         "apiProvider": "openai",
@@ -63,11 +68,10 @@
         "openAiCustomModelInfo": {
           "contextWindow": 262144,
           "maxTokens": 32768,
-          "supportsImages": true,
+          "supportsImages": false,
           "supportsPromptCache": true
         }
       },
-
       "deepseek-direct": {
         "apiProvider": "openai",
         "openAiBaseUrl": "https://api.deepseek.com/v1",
@@ -76,7 +80,7 @@
         "openAiCustomModelInfo": {
           "contextWindow": 262144,
           "maxTokens": 32768,
-          "supportsImages": true,
+          "supportsImages": false,
           "supportsPromptCache": true
         }
       }
